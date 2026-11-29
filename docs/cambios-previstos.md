@@ -126,6 +126,83 @@ Formato: lo que pidió el usuario, la propuesta y las dudas abiertas.
   2. ¿El recargo es **mensual** (propuesta) o un **cargo único** al habilitarla, como el alta?
   3. ¿Se cuenta **por caja** (punto de expedición), también cuando está en otro establecimiento? Propuesta: sí, por caja.
 
+### 10. Buenas prácticas tomadas de ECC (revisión del repositorio coronelstudio-ux/ECC)
+
+- **Pedido:** consultar el repositorio ECC para ver qué nos falta y qué podríamos aplicar, ahora en la demo o más adelante en la app final.
+- **Qué es ECC:** un conjunto de reglas, agentes, comandos, *hooks* y guías para desarrollar con asistentes de IA. Trae reglas de seguridad, pruebas, flujo de trabajo, accesibilidad, rendimiento, bases de datos y despliegue. No es código de facturación: lo útil son sus **prácticas y listas de control**.
+
+#### 10.1 Qué nos falta hoy (comparado con ECC)
+
+| Tema | ECC recomienda | Nuestra demo hoy |
+|---|---|---|
+| Pruebas de punta a punta | Playwright versionado en el repo, con datos de prueba, y en integración continua | Hay pruebas de navegador, pero quedan **fuera del repositorio** (en una carpeta temporal) |
+| Integración continua | Pruebas automáticas en cada envío (CI) | No hay: las pruebas se corren a mano |
+| Pruebas visuales | Capturas en 320, 375, 768, 1024 y 1440 px, en modo claro y oscuro | Solo se revisan 320 y 390 px, a mano |
+| Accesibilidad | Revisión WCAG 2.2 AA: teclado, contraste, lectores de pantalla | Sin revisión sistemática |
+| Seguridad web | Política de contenido (CSP), escapar todo lo dinámico, revisar el uso de `innerHTML` | Se escapan los datos, pero **no hay CSP** y hay 16 usos de `innerHTML` sin auditar |
+| Revisión de clics | Recorrer cada botón para ver que sus efectos no se pisen (*click-path audit*) | No se hizo |
+| Decisiones registradas | ADR: un archivo por decisión de arquitectura | Las decisiones están en `cambios-previstos.md` |
+| Registro de cambios | CHANGELOG con versiones | Solo los commits |
+| Política de seguridad | SECURITY.md: cómo reportar problemas y qué datos se tratan | No hay |
+| Verificación antes de entregar | Lista fija: sintaxis, pruebas, búsqueda de secretos y revisión del diff | Se hace, pero sin lista escrita |
+| Rendimiento | Medición tipo Lighthouse y límites de peso | Sin medir |
+
+#### 10.2 Propuesta para la demo (ahora)
+
+1. **Llevar las pruebas de navegador al repositorio** (`tests/e2e/`), con un solo comando para correrlas. Se unifican las pruebas de emisión, roles, cajas y timbrados, notas de pedido, boleta y XML.
+2. **Integración continua con GitHub Actions:** en cada envío corren `node tests/run.js`, la revisión de sintaxis y las pruebas de navegador. Si algo falla, se ve en GitHub.
+3. **Pruebas visuales en varios anchos** (320, 375, 768, 1024 y 1440 px), en modo claro y oscuro, sin desbordes horizontales.
+4. **Revisión de accesibilidad básica:**
+   - etiquetas de todos los campos;
+   - navegación con teclado;
+   - contraste de los colores;
+   - textos para lectores de pantalla.
+5. **Seguridad web de la demo:**
+   - política de contenido (CSP) en las tres apps;
+   - auditoría de los 16 `innerHTML` para confirmar que todo dato del usuario pasa por `esc()`.
+6. **Revisión de recorridos de botones** en los flujos críticos: emitir, cancelar, nota de crédito, activar o dar de baja un timbrado, e inutilizar.
+7. **CHANGELOG.md**, con las versiones de cada entrega (lo aplicado en cada cambio de la lista).
+8. **Lista de verificación escrita** en `CLAUDE.md`, a cumplir antes de cada envío: sintaxis, pruebas unitarias y de navegador, búsqueda de datos reales o secretos, revisión del diff y subir la versión de la caché.
+
+#### 10.3 Propuesta para la app final (con servidor y base de datos)
+
+1. **Decisiones de arquitectura (ADR)** en `docs/adr/`: servidor, base de datos, firma, envío a SIFEN, autenticación.
+2. **Base de datos:**
+   - PostgreSQL con **seguridad por fila**: cada consulta filtrada por empresa (ya está en `arquitectura-multiempresa.md`);
+   - índices;
+   - **migraciones reversibles**;
+   - respaldo automático.
+3. **API:** nombres de recursos, códigos de estado, paginación, errores uniformes, versión y **límite de pedidos por minuto**.
+4. **Seguridad del servidor:**
+   - secretos fuera del código (el certificado `.p12` y el CSC en un gestor de secretos);
+   - PIN y contraseñas con un algoritmo lento (bcrypt o argon2), no SHA-256 como hoy en la demo;
+   - CSRF;
+   - encabezados HTTPS;
+   - auditoría inmutable.
+5. **Datos personales (Ley 7593/2025):** política de privacidad, consentimiento, retención mínima y borrado a pedido. Más estricto para las fotos de identidad (O1).
+6. **Despliegue:**
+   - contenedores;
+   - controles de salud;
+   - entornos de prueba y de producción separados;
+   - **vuelta atrás** si una versión falla;
+   - auditoría de preparación antes de salir a producción.
+7. **Pruebas de la app final:**
+   - pruebas primero en lo crítico: cálculo de IVA, CDC, numeración, firma y envío;
+   - cobertura mínima del 80 % en el núcleo;
+   - pruebas de integración con el ambiente de prueba de SIFEN.
+8. **Seguridad perimetral:** revisión OWASP Top 10 antes de publicar.
+9. **Revisión de código** antes de cada cambio grande, con las listas de ECC (seguridad, rendimiento, accesibilidad).
+
+#### 10.4 Lo que no aplica
+
+- Agentes y comandos para otros lenguajes (Go, Rust, Java, etc.), integraciones con Jira, *trading*, salud y el resto de las herramientas propias de ECC.
+- Instalar ECC entero en el proyecto: conviene tomar solo las reglas y listas que nos sirven.
+
+- **Dudas:**
+  1. ¿Aplicamos ahora los puntos de la demo (10.2), todos o algunos? Propuesta: **1, 2, 5 y 8** primero (pruebas en el repo, CI, seguridad web y lista de verificación); después, 3, 4, 6 y 7.
+  2. Para la integración continua (punto 2) hace falta activar GitHub Actions en el repositorio. ¿Lo usás o preferís seguir corriendo las pruebas a mano?
+  3. Lo de la app final (10.3), ¿lo dejamos en "Previstos para más adelante" hasta empezar con el servidor?
+
 ## Previstos para más adelante
 
 Temas que no se programan ahora. **Cada vez que se apliquen cambios, preguntar al usuario si se profundiza en alguno o se aplaza.**
