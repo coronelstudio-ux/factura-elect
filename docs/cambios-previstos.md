@@ -164,9 +164,34 @@ Formato: lo que pidió el usuario, la propuesta y las dudas abiertas.
 7. **CHANGELOG.md**, con las versiones de cada entrega (lo aplicado en cada cambio de la lista).
 8. **Lista de verificación escrita** en `CLAUDE.md`, a cumplir antes de cada envío: sintaxis, pruebas unitarias y de navegador, búsqueda de datos reales o secretos, revisión del diff y subir la versión de la caché.
 
-#### 10.3 Propuesta para la app final (con servidor y base de datos)
+#### 10.3 Propuesta para la app final
 
-1. **Decisiones de arquitectura (ADR)** en `docs/adr/`: servidor, base de datos, firma, envío a SIFEN, autenticación.
+Movida a "Previstos para más adelante" (decisión del usuario).
+
+#### 10.4 Lo que no aplica
+
+- Agentes y comandos para otros lenguajes (Go, Rust, Java, etc.), integraciones con Jira, *trading*, salud y el resto de las herramientas propias de ECC.
+- Instalar ECC entero en el proyecto: conviene tomar solo las reglas y listas que nos sirven.
+
+- **Decidido:**
+  1. Se aplican las propuestas para la demo.
+     - **Primero:** 1 (pruebas en el repositorio), 5 (seguridad web) y 8 (lista de verificación). **Aplicados el 29/11/2026.**
+     - **Después:** 3 (pruebas visuales), 4 (accesibilidad), 6 (recorrido de botones) y 7 (CHANGELOG). **Pendientes.**
+  2. **Sin integración continua:** las pruebas se siguen corriendo a mano.
+  3. Lo de la app final pasa a "Previstos para más adelante".
+
+## Previstos para más adelante
+
+Temas que no se programan ahora. **Cada vez que se apliquen cambios, preguntar al usuario si se profundiza en alguno o se aplaza.**
+
+- **Perfil (del cambio 3):** correo, teléfono, foto, contraseña con letras, dispositivos conectados, notificaciones.
+- **Pedidos con usuario:** el vendedor como usuario de la empresa, con ingreso, PIN y cierre de sesión; la nota llega directo al Facturador sin QR y el PDF lleva el membrete (requiere la base de datos).
+- **Boleta de pago como notificación** en la app del cliente (requiere servidor).
+- **Fecha de fin del timbrado:** confirmar en Marangatu (e-Kuatia y e-Kuatia'i) si existe y decidir si se quita.
+
+- **Buenas prácticas de ECC para la app final (cambio 10.3):**
+
+  1. **Decisiones de arquitectura (ADR)** en `docs/adr/`: servidor, base de datos, firma, envío a SIFEN, autenticación.
 2. **Base de datos:**
    - PostgreSQL con **seguridad por fila**: cada consulta filtrada por empresa (ya está en `arquitectura-multiempresa.md`);
    - índices;
@@ -192,25 +217,6 @@ Formato: lo que pidió el usuario, la propuesta y las dudas abiertas.
    - pruebas de integración con el ambiente de prueba de SIFEN.
 8. **Seguridad perimetral:** revisión OWASP Top 10 antes de publicar.
 9. **Revisión de código** antes de cada cambio grande, con las listas de ECC (seguridad, rendimiento, accesibilidad).
-
-#### 10.4 Lo que no aplica
-
-- Agentes y comandos para otros lenguajes (Go, Rust, Java, etc.), integraciones con Jira, *trading*, salud y el resto de las herramientas propias de ECC.
-- Instalar ECC entero en el proyecto: conviene tomar solo las reglas y listas que nos sirven.
-
-- **Dudas:**
-  1. ¿Aplicamos ahora los puntos de la demo (10.2), todos o algunos? Propuesta: **1, 2, 5 y 8** primero (pruebas en el repo, CI, seguridad web y lista de verificación); después, 3, 4, 6 y 7.
-  2. Para la integración continua (punto 2) hace falta activar GitHub Actions en el repositorio. ¿Lo usás o preferís seguir corriendo las pruebas a mano?
-  3. Lo de la app final (10.3), ¿lo dejamos en "Previstos para más adelante" hasta empezar con el servidor?
-
-## Previstos para más adelante
-
-Temas que no se programan ahora. **Cada vez que se apliquen cambios, preguntar al usuario si se profundiza en alguno o se aplaza.**
-
-- **Perfil (del cambio 3):** correo, teléfono, foto, contraseña con letras, dispositivos conectados, notificaciones.
-- **Pedidos con usuario:** el vendedor como usuario de la empresa, con ingreso, PIN y cierre de sesión; la nota llega directo al Facturador sin QR y el PDF lleva el membrete (requiere la base de datos).
-- **Boleta de pago como notificación** en la app del cliente (requiere servidor).
-- **Fecha de fin del timbrado:** confirmar en Marangatu (e-Kuatia y e-Kuatia'i) si existe y decidir si se quita.
 
 ## Cambios para la app oficial (con base de datos)
 

@@ -684,7 +684,7 @@
         ${qrImg(inv) ? `<div class="qr has"><img src="${qrImg(inv)}" alt="QR de consulta"></div>` : `<div class="qr">QR al aprobarse</div>`}
         <div>
           <div style="font-size:10px">Consulte la validez de este documento electrónico con el número de CDC en:</div>
-          <a class="link" href="#" onclick="return false">${esc(consultUrl())}</a>
+          <span class="link">${esc(consultUrl())}</span>
           <div class="cdc">CDC: ${esc(cdcFmt)}</div>
           <div class="legal">ESTE DOCUMENTO ES UNA REPRESENTACIÓN GRÁFICA DE UN DOCUMENTO ELECTRÓNICO (XML)</div>
           <div class="legal"><b>Información de interés del facturador electrónico emisor.</b><br>Si su documento electrónico presenta algún error, podrá solicitar la modificación dentro de las 72 horas siguientes a la emisión de este comprobante.</div>

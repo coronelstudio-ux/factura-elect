@@ -242,11 +242,18 @@ El primer paso de **Nueva** muestra todos los tipos: los habilitados para elegir
 
 ## Pruebas
 
-```
-node tests/run.js
-```
-
-Prueban el dígito verificador, la clasificación de clientes, el límite de innominado, los totales e IVA, el CDC, el QR, el pedido por QR y el núcleo multiempresa (permisos por rol, datos separados por empresa, PIN, timbrados, certificado, alertas, catálogo y firma simulada). No hace falta instalar nada.
+- **Unitarias** (sin instalar nada): `node tests/run.js`.
+- **De navegador** (Playwright con Chromium): `node tests/e2e/run.js`. Levanta su propio servidor y corre, de a una, las pruebas de `tests/e2e/`:
+  - IVA y perfil;
+  - emisión;
+  - notas de pedido;
+  - timbrado y cajas;
+  - vistas por rol en Facturación y en Administración;
+  - boleta;
+  - **seguridad**: carga HTML malicioso en los campos y verifica que nunca se ejecute.
+  - Para correr solo una: `node tests/e2e/run.js emision`.
+- **Seguridad web:** las cuatro páginas tienen política de contenido (CSP). Solo se cargan scripts propios, sin manejadores en línea.
+- Antes de cada envío se sigue la lista de verificación de `CLAUDE.md`.
 
 ## KuDE y PDF
 
