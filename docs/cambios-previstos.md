@@ -180,6 +180,71 @@ Movida a "Previstos para más adelante" (decisión del usuario).
   2. **Sin integración continua:** las pruebas se siguen corriendo a mano.
   3. Lo de la app final pasa a "Previstos para más adelante".
 
+### 11. Acceso del estudio a la Facturación de un contribuyente: privacidad y advertencia
+
+- **Pedido:**
+  - Mostrar una advertencia cuando la cuenta del estudio (administrador general u operador) entra a la Facturación de un contribuyente, porque está entrando al espacio de trabajo del contribuyente.
+  - Analizarlo desde la privacidad y revisar si ECC dice algo al respecto.
+
+- **Cómo está hoy:**
+  - Desde Administración, el botón **"Abrir en el Facturador"** cambia la empresa activa y abre su Facturación sin ningún aviso. Solo queda un registro en la auditoría del estudio.
+  - Dentro de la Facturación del cliente, el administrador general:
+    - entra como un usuario más;
+    - ve todos los documentos, clientes, productos y la actividad;
+    - puede emitir, cancelar y emitir notas de crédito en nombre de la empresa.
+  - **El contribuyente no se entera:** en su "Actividad" aparece lo que hizo el estudio, pero sin distinguirlo como un acceso externo.
+
+- **Análisis de privacidad:**
+  - **Rol del estudio según la Ley 7593/2025:** frente a los datos de los clientes del contribuyente (RUC, nombres, correos, direcciones, montos), el estudio actúa como **encargado del tratamiento**. Solo puede tratarlos para lo que se acordó (servicio técnico y facturación) y con medidas de seguridad.
+  - **Principios a respetar:**
+    - **finalidad:** se entra para un motivo concreto;
+    - **minimización:** se ve solo lo necesario;
+    - **transparencia:** el contribuyente sabe que se entró;
+    - **responsabilidad:** queda registro de quién entró, cuándo y para qué.
+  - **Riesgo:** sin advertencia ni registro visible, un acceso del estudio no se distingue de uno del propio contribuyente. Un error del estudio (emitir o cancelar) quedaría como si lo hubiera hecho la empresa.
+
+- **Qué dice ECC:** no tiene nada específico sobre el acceso de soporte a cuentas de clientes. Sí trae principios generales que aplican:
+  - **mínimo privilegio** (solo los permisos necesarios);
+  - **revisiones periódicas de accesos**;
+  - **defensa en profundidad**;
+  - **fallar de forma segura** (los errores no exponen datos);
+  - **registro de auditoría**.
+
+  Esos principios son la base de la propuesta.
+
+- **Propuesta:**
+  1. **Advertencia al entrar.** Cuando una cuenta del estudio abre la Facturación de un contribuyente (que no sea la empresa del estudio), aparece una pantalla antes de mostrar nada:
+     - Texto: "Ingreso a la facturación de **[empresa]**. Este espacio pertenece al contribuyente. El acceso y todo lo que se haga quedan registrados y visibles para la empresa."
+     - **Motivo obligatorio:** soporte técnico, configuración solicitada por la empresa, revisión de un rechazo, u otro con detalle.
+     - Botones **Ingresar** y **Cancelar**.
+  2. **Franja visible mientras dura el acceso:** "Acceso del estudio · [nombre] · [motivo]", con un botón **Salir del acceso**. Al salir, vuelve a Administración.
+  3. **Solo lectura por defecto:**
+     - el estudio ve, pero no emite, no cancela, no corrige ni cambia la configuración;
+     - para hacer algo, toca **"Habilitar acciones"**, confirma con PIN y queda registrado con su motivo;
+     - es la versión de "mínimo privilegio" de ECC.
+  4. **Registro separado y visible para el contribuyente:**
+     - cada acceso queda con estudio, persona, motivo, inicio, fin y acciones realizadas;
+     - en la **Actividad** del administrador de la empresa aparece una sección **"Accesos del estudio"**;
+     - las acciones hechas en ese acceso llevan la marca "por el estudio".
+  5. **Aviso al contribuyente:** al próximo ingreso del administrador de la empresa, una alerta sencilla: "El estudio ingresó el [fecha] · motivo: [motivo]". Funciona como la boleta; con el servidor, será una notificación.
+  6. **Permiso del contribuyente** (en Gestión → Privacidad). El acceso del estudio queda:
+     - **permitido, con aviso** (propuesta por defecto);
+     - **con autorización previa:** el estudio pide permiso y la empresa aprueba (requiere el servidor);
+     - **solo datos técnicos:** el estudio no entra a documentos ni clientes.
+  7. **Minimización en solo lectura:** en la lista de documentos se muestran número, fecha, total y estado. Los datos personales del cliente (correo, teléfono, dirección) se ocultan, salvo que el motivo lo requiera.
+  8. **Excepción:** la **empresa del estudio** (la que emite las facturas del servicio) no muestra advertencia, porque es propia.
+  9. **Para la app final:**
+     - un **acuerdo de tratamiento de datos** entre el estudio y cada contribuyente (Ley 7593/2025);
+     - revisión periódica de qué personas del estudio tienen acceso a qué empresas;
+     - accesos con vencimiento (por ejemplo, 2 horas).
+
+- **Dudas:**
+  1. ¿El estudio entra en **solo lectura por defecto** y habilita acciones con PIN (propuesta), o puede actuar directamente con la advertencia?
+  2. ¿Qué opción de permiso viene por defecto para el contribuyente? Propuesta: **permitido, con aviso**.
+  3. ¿Se ocultan los datos personales de los clientes en el acceso de solo lectura (punto 7)?
+  4. ¿Lo de la app final (punto 9) va a "Previstos para más adelante"?
+- **Tamaño:** mediano. Toca la entrada a Facturación, la auditoría y la Actividad del contribuyente.
+
 ## Previstos para más adelante
 
 Temas que no se programan ahora. **Cada vez que se apliquen cambios, preguntar al usuario si se profundiza en alguno o se aplaza.**
