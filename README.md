@@ -171,6 +171,13 @@ Emitir un documento sigue el flujo de una transferencia bancaria, tomando como m
   - la empresa ve la respuesta en su Inicio y en el panel.
 - **Recargo por caja:** el plan incluye 1 caja; cada caja adicional del timbrado activo suma **Gs 15.000 por mes** (concepto "Caja adicional" en Tarifas).
 
+## Ingreso a Facturación por RUC
+
+- El **primer ingreso** en un celular pide el **RUC** de la empresa (con su dígito verificador). Se confirma con el nombre de la empresa; si el RUC no corresponde a una empresa habilitada, el mensaje es genérico.
+- El RUC queda **recordado** en el celular: las próximas veces se abre directo el ingreso de esa empresa (usuario y PIN, o PIN del dispositivo).
+- **Cambiar empresa:** desde la pantalla de ingreso, el PIN del dispositivo o Mi perfil. Las **empresas recientes** aparecen como accesos rápidos y se pueden quitar.
+- En la demo, solo se encuentran las empresas registradas en el mismo dispositivo; con la base de datos, la búsqueda será en el servidor.
+
 ## Privacidad: el estudio no entra a la Facturación del cliente
 
 - **Ingreso:** a la Facturación de una empresa solo ingresan sus usuarios. El estudio ingresa únicamente a **su propia empresa**, desde donde emite las facturas del servicio. En Administración no hay "Abrir en el Facturador".

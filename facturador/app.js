@@ -1560,7 +1560,7 @@
   function perfilSheet() {
     const info = perfilInfo(), emps = T.empresasOf(user), actions = [];
     actions.push({ id: "pin", label: user ? "Cambiar mi PIN" : "Cambiar el PIN del dispositivo" });
-    if (emps.length > 1) actions.push({ id: "empresa", label: "Cambiar de empresa" });
+    actions.push({ id: "empresa", label: "Cambiar de empresa" });
     if (can("admin.app") && user) actions.push({ id: "admin", label: "Abrir la app Admin" });
     const u = user ? T.getUser(user.id) || user : null;
     T.profileSheet(Object.assign({}, info, {
@@ -1661,6 +1661,8 @@
         <input id="pin1" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="••••">
         ${create ? `<input id="pin2" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="Repetí el PIN" style="margin-top:10px">` : ""}
         <button class="btn primary" id="pinOk" style="margin-top:14px">${create ? "Guardar PIN" : "Entrar"}</button>
+        <div class="muted small" style="margin-top:10px">${esc(company.name)} · RUC ${esc(company.ruc)}-${esc(company.dv)}</div>
+        <button class="link" id="pinEmp" style="margin-top:4px">Cambiar empresa</button>
         ${create ? "" : `<button class="link" id="pinForgot" style="margin-top:8px">Olvidé mi PIN</button>`}
       </div>`;
       document.body.appendChild(el);
@@ -1678,6 +1680,7 @@
         }
       };
       el.querySelector("#pinOk").onclick = submit;
+      el.querySelector("#pinEmp").onclick = () => { el.remove(); switchEmpresa(); };
       el.addEventListener("keydown", e => { if (e.key === "Enter") submit(); });
       const forgot = el.querySelector("#pinForgot");
       if (forgot) forgot.onclick = () => confirmSheet("¿Olvidaste el PIN?",
@@ -1731,7 +1734,7 @@
       });
     },
     login() {
-      T.loginOverlay({ title: "Facturación · " + company.name, empresaId: company.id, users: T.usersFor(company.id, LOGIN_ROLES), onSuccess: u => {
+      T.loginOverlay({ title: company.name + " · RUC " + company.ruc + "-" + company.dv, empresaId: company.id, onCambiarEmpresa: () => switchEmpresa(), users: T.usersFor(company.id, LOGIN_ROLES), onSuccess: u => {
         user = u; T.setSession("fac", u); log("Ingreso al Facturador", ""); toast("Sesión iniciada: " + u.name); render();
       } });
     },
@@ -1742,16 +1745,19 @@
       user = null; T.setSession("fac", null); render(); this.login();
     }
   };
+  // Cambiar de empresa: se vuelve a pedir el RUC (con las empresas recientes del dispositivo como accesos rápidos)
   function switchEmpresa() {
-    const list = T.empresasOf(user).filter(e => !(user && T.ROLES[user.role].estudio) || e.id === T.tarifas().estudioEmpresaId);
-    if (list.length < 2) return;
-    T.empresaPicker(list, company.id, id => { if (id !== company.id) { T.setActive(id); log("Cambio de empresa", T.getEmpresa(id).name); location.reload(); } });
+    T.rucGate(e => {
+      if (e.id === company.id) { if (user) render(); else Access.init(); return; }
+      if (user) log("Cambio de empresa", e.name); T.setSession("fac", null); T.setActive(e.id); location.reload();
+    }, { cancelable: true, onCancel: () => { if (!document.querySelector(".lock") && !user && Access.usersMode()) Access.login(); else if (!user && !Access.usersMode()) Lock.init(); } });
   }
   document.getElementById("companyLine").addEventListener("click", switchEmpresa);
 
   render();
   FE.onInstallChange(() => { if (state.screen === "settings") render(); });
-  Access.init();
-  render();
+  // Primer ingreso en este celular (o empresa no elegida antes): se pide el RUC; después queda recordado
+  if (T.necesitaRuc()) T.rucGate(e => { T.setActive(e.id); if (e.id === company.id) { Access.init(); render(); } else location.reload(); });
+  else { Access.init(); render(); }
   FE.registerSW();
 })();

@@ -19,7 +19,7 @@ const { chromium } = require('playwright'); const S = process.argv[2]; const BAS
    for (const k of '1234') await f.click(`.pin-keys [data-pk="${k}"]`); await f.click('[data-pok]'); await f.waitForSelector('.receipt');
    return (await docs())[0];
  };
- await f.goto(BASE + '/facturador/'); await f.fill('#pin1', '1234'); await f.fill('#pin2', '1234'); await f.click('#pinOk');
+ await f.goto(BASE + '/facturador/'); if (await f.$('#rucIn')) { await f.fill('#rucIn', '80012345-0'); await f.click('#rucOk'); await f.click('#rucConfirm'); } await f.fill('#pin1', '1234'); await f.fill('#pin2', '1234'); await f.click('#pinOk');
  // 1) Emitir y cancelar: el documento queda cancelado, no suma en el inicio y la numeración no retrocede
  const t0 = await tim(); const d1 = await emitir(100000); const t1 = await tim();
  must(t1.next === t0.next + 1, 'emitir avanza la numeración');

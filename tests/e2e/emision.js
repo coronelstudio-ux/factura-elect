@@ -8,7 +8,7 @@ const { chromium } = require('playwright'); const S = process.argv[2]; const BAS
  const approve = () => f.evaluate(() => { const r = Math.random; Math.random = () => { Math.random = r; return 0.9; }; });
  const confirm = async () => { await f.click('[data-wemit]'); await approve(); for (const k of '1234') await f.click(`.pin-keys [data-pk="${k}"]`); await f.click('[data-pok]'); await f.waitForSelector('.receipt'); };
  const docs = () => f.evaluate(() => JSON.parse(localStorage.getItem('fac_' + JSON.parse(localStorage.getItem('fe_activeEmpresa')) + '_invoices')));
- await f.goto(BASE + '/facturador/'); await f.fill('#pin1', '1234'); await f.fill('#pin2', '1234'); await f.click('#pinOk');
+ await f.goto(BASE + '/facturador/'); if (await f.$('#rucIn')) { await f.fill('#rucIn', '80012345-0'); await f.click('#rucOk'); await f.click('#rucConfirm'); } await f.fill('#pin1', '1234'); await f.fill('#pin2', '1234'); await f.click('#pinOk');
  // 1) pedido por QR → facturar por el flujo
  const p = await ctx.newPage(); watch(p); await p.goto(BASE + '/pedidos/'); await p.fill('#aSeller', 'Ana'); await p.click('#aOk'); await p.click('.tab[data-go="new"]');
  await p.click('[data-wmode="con"]'); await p.fill('#fRuc', '80098765-9'); await p.click('[data-wnext]');

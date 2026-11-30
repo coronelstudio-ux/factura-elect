@@ -458,3 +458,9 @@ body.in-flow .screen { padding-top: calc(env(safe-area-inset-top, 0px) + 8px); }
 .sol-new { color: var(--accent); font-weight: 700; }
 .sol-adj { max-width: 100%; max-height: 240px; display: block; margin: 10px auto; border: 1px solid var(--border); border-radius: 8px; }
 .pin-temp { font-size: 34px; font-weight: 800; letter-spacing: 8px; text-align: center; padding: 14px; border: 2px dashed var(--accent); border-radius: 14px; margin-top: 10px; font-variant-numeric: tabular-nums; }
+/* Ingreso a Facturación por RUC */
+.ruc-gate input { text-align: center; font-size: 20px; letter-spacing: 1px; }
+.ruc-found { display: flex; flex-direction: column; gap: 2px; padding: 14px; border: 2px solid var(--accent); border-radius: 14px; margin-top: 10px; }
+.ruc-found b { font-size: 18px; } .ruc-found span { color: var(--muted); }
+.ruc-rec { display: flex; align-items: center; gap: 6px; } .ruc-rec .contact { flex: 1; min-width: 0; text-align: left; }
+.ruc-gate .contacts { text-align: left; }

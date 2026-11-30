@@ -5,7 +5,7 @@ const { chromium } = require('playwright'); const S = process.argv[2]; const BAS
  const watch = p => { p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text().slice(0, 160))); };
  const f = await ctx.newPage(); watch(f);
  const approve = () => f.evaluate(() => { const r = Math.random; Math.random = () => { Math.random = r; return 0.9; }; });
- await f.goto(BASE + '/facturador/'); await f.fill('#pin1', '1234'); await f.fill('#pin2', '1234'); await f.click('#pinOk');
+ await f.goto(BASE + '/facturador/'); if (await f.$('#rucIn')) { await f.fill('#rucIn', '80012345-0'); await f.click('#rucOk'); await f.click('#rucConfirm'); } await f.fill('#pin1', '1234'); await f.fill('#pin2', '1234'); await f.click('#pinOk');
  await f.click('.tab[data-go=new]'); if (await f.$('[data-pickdoc="1"]')) await f.click('[data-pickdoc="1"]');
  await f.click('[data-wmode="con"]'); await f.fill('#fRuc', '4567890-1'); await f.fill('#fName', 'Cliente'); await f.click('[data-wnext]');
  await f.click('[data-add]'); await f.fill('#iDesc', 'Resma'); await f.fill('#iPrice', '110000'); await f.click('#iSave');

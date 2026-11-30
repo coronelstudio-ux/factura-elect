@@ -10,7 +10,7 @@ const { chromium } = require('playwright'); const S = process.argv[2]; const BAS
  const toast = async p => ((await p.textContent('#toast')) || '').trim();
  // Empresa con su administrador y un facturador; el estudio crea su administrador general
  const f = await ctx.newPage(); watch(f);
- await f.goto(BASE + '/facturador/'); await f.fill('#pin1', '1234'); await f.fill('#pin2', '1234'); await f.click('#pinOk');
+ await f.goto(BASE + '/facturador/'); if (await f.$('#rucIn')) { await f.fill('#rucIn', '80012345-0'); await f.click('#rucOk'); await f.click('#rucConfirm'); } await f.fill('#pin1', '1234'); await f.fill('#pin2', '1234'); await f.click('#pinOk');
  await f.click('.tab[data-go=settings]');
  await f.click('[data-useradd]'); await f.fill('#uName', 'Dueño Prueba'); await f.selectOption('#uRole', 'admincliente'); await f.fill('#uPin', '3333'); await f.click('.sheet [data-ok]');
  await f.click('[data-useradd]'); await f.fill('#uName', 'Cajero Prueba'); await f.selectOption('#uRole', 'facturador'); await f.fill('#uPin', '2222'); await f.click('.sheet [data-ok]');

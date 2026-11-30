@@ -12,7 +12,7 @@ const { chromium } = require('playwright'); const S = process.argv[2]; const BAS
    for (const k of pin) await pg.click(`.pin-keys [data-pk="${k}"]`); await pg.click('[data-pok]'); await pg.waitForSelector('.receipt');
    return pg.evaluate(() => { const st = FE.T.storeFor(FE.T.ensureEmpresas().id); const d = st.get('invoices', [])[0]; return [d.number, d.cdc.slice(11, 17), d.kude.punto && d.kude.punto.nombre, d.kude.establecimiento && d.kude.establecimiento.code]; });
  };
- await f.goto(BASE + '/facturador/'); await f.fill('#pin1', '1234'); await f.fill('#pin2', '1234'); await f.click('#pinOk');
+ await f.goto(BASE + '/facturador/'); if (await f.$('#rucIn')) { await f.fill('#rucIn', '80012345-0'); await f.click('#rucOk'); await f.click('#rucConfirm'); } await f.fill('#pin1', '1234'); await f.fill('#pin2', '1234'); await f.click('#pinOk');
  console.log('migración:', await f.evaluate(() => { const e = FE.T.ensureEmpresas(); const t = FE.T.timbradosOf(e)[0]; return [JSON.stringify(FE.T.establecimientosOf(e).map(x => [x.code, x.puntos.map(p => p.code + ':' + p.nombre)])), t.estado, Object.keys(t.habilita).join(',')]; }));
  console.log('factura Caja 1:', await emitFac(f, '1234'));
  await f.click('.tab[data-go=settings]');

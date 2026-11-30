@@ -77,7 +77,13 @@
     return e;
   }
   const activeId = () => G.get("activeEmpresa", null);
-  const setActive = id => G.set("activeEmpresa", id);
+  // Empresa activa de Facturación en este dispositivo. Al elegirla queda en "recientes" (el RUC se recuerda en el celular).
+  const recientes = () => G.get("facRecientes", []).filter(id => getEmpresa(id));
+  function setActive(id, recordar) {
+    G.set("activeEmpresa", id);
+    if (recordar !== false) G.set("facRecientes", [id].concat(recientes().filter(x => x !== id)).slice(0, 6));
+  }
+  const olvidarReciente = id => G.set("facRecientes", recientes().filter(x => x !== id));
   const storeFor = id => makeStore("fac_" + id + "_");
   function newEmpresa(data) {
     return Object.assign({ id: randomId(6), createdAt: new Date().toISOString(), env: "test", establishment: "001", point: "001",
@@ -101,10 +107,10 @@
       if (!st.get("timbrados", null)) st.set("timbrados", [{ id: randomId(6), number: emp.timbrado, start: dmyToIso(emp.start), end: dmyToIso(emp.end),
         nextNumber: emp.nextNumber || 1, tipos: HABILITABLES.slice(), numeros: Object.fromEntries(HABILITABLES.map(c => [c, c === "1" ? emp.nextNumber || 1 : 1])),
         active: true, createdAt: new Date().toISOString() }]);
-      setActive(emp.id);
+      setActive(emp.id, false); // la empresa de ejemplo no queda recordada: el primer ingreso pide el RUC
       list = listEmpresas();
     }
-    if (!getEmpresa(activeId())) setActive(list[0].id);
+    if (!getEmpresa(activeId())) setActive(list[0].id, false);
     return getEmpresa(activeId());
   }
 
@@ -1115,6 +1121,54 @@
       setTimeout(() => el.querySelector("#uName").focus(), 60);
     });
   }
+  // ---- Ingreso a Facturación por RUC (cambio 12) ----
+  // ¿Hace falta pedir el RUC? Sí, si la empresa activa no fue elegida antes en este celular.
+  const necesitaRuc = () => !recientes().includes(activeId());
+  // Pantalla de ingreso por RUC, con empresas recientes como accesos rápidos. onSelect(empresa)
+  function rucGate(onSelect, o) {
+    o = o || {};
+    document.querySelectorAll(".lock").forEach(n => n.remove());
+    const el = document.createElement("div"); el.className = "lock";
+    const recs = recientes().map(getEmpresa).filter(Boolean);
+    const draw = (found, msg) => {
+      el.innerHTML = `<div class="box ruc-gate">
+        <h2>Ingreso a Facturación</h2>
+        ${found ? `<p class="lead">Empresa encontrada</p>
+          <div class="ruc-found"><b>${esc(found.name)}</b><span>RUC ${esc(found.ruc)}-${esc(found.dv)}</span></div>
+          <button class="btn primary" id="rucConfirm" style="margin-top:14px">Continuar</button>
+          <button class="link" id="rucOtro" style="margin-top:8px">Otro RUC</button>`
+        : `<p class="lead">RUC de la empresa, con su dígito verificador.</p>
+          <input id="rucIn" inputmode="numeric" autocomplete="off" placeholder="Ej. 80012345-0" aria-label="RUC de la empresa">
+          <button class="btn primary" id="rucOk" style="margin-top:12px">Buscar</button>
+          ${msg ? `<div class="notice bad" style="margin:10px 0 0">${esc(msg)}</div>` : ""}
+          ${recs.length ? `<div class="flow-label" style="margin-top:16px;text-align:left">Empresas recientes en este dispositivo</div>
+            <div class="contacts">${recs.map(e => `<div class="ruc-rec"><button class="contact" data-rec="${esc(e.id)}"><span class="ct"><b>${esc(e.name)}</b><span>RUC ${esc(e.ruc)}-${esc(e.dv)}</span></span><span class="go">›</span></button>
+              <button class="link" data-recdel="${esc(e.id)}" aria-label="Quitar ${esc(e.name)} de recientes">Quitar</button></div>`).join("")}</div>` : ""}
+          ${o.cancelable ? `<button class="link" id="rucCancel" style="margin-top:10px">Volver</button>` : ""}`}
+      </div>`;
+      if (found) {
+        el.querySelector("#rucConfirm").onclick = () => { el.remove(); onSelect(found); };
+        el.querySelector("#rucOtro").onclick = () => draw(null);
+        return;
+      }
+      const inp = el.querySelector("#rucIn");
+      const buscar = () => {
+        const p = FE.parseRuc(inp.value);
+        if (!p || FE.dv11(p.base) !== p.dv) { draw(null, "El RUC no es válido: revisar el número y el dígito verificador."); return; }
+        const e = listEmpresas().find(x => String(x.ruc) === p.base && String(x.dv) === String(p.dv));
+        if (!e) { draw(null, "No se encontró una empresa habilitada con ese RUC."); return; }
+        draw(e);
+      };
+      el.querySelector("#rucOk").onclick = buscar;
+      inp.addEventListener("keydown", ev => { if (ev.key === "Enter") buscar(); });
+      el.querySelectorAll("[data-rec]").forEach(b => b.onclick = () => { el.remove(); onSelect(getEmpresa(b.dataset.rec)); });
+      el.querySelectorAll("[data-recdel]").forEach(b => b.onclick = () => { olvidarReciente(b.dataset.recdel); recs.splice(recs.findIndex(e => e.id === b.dataset.recdel), 1); draw(null); });
+      const c = el.querySelector("#rucCancel"); if (c) c.onclick = () => { el.remove(); if (o.onCancel) o.onCancel(); };
+      setTimeout(() => inp.focus(), 60);
+    };
+    document.body.appendChild(el); draw(null);
+  }
+
   // ---- Bloqueo por intentos fallidos (todos los usuarios y el PIN del dispositivo): 5 intentos → 15 minutos ----
   const MAX_INTENTOS = 5, BLOQUEO_MS = 15 * 60 * 1000;
   const bloqueadoHasta = key => { const x = G.get("intentos", {})[key]; return x && x.hasta && Date.now() < x.hasta ? x.hasta : 0; };
@@ -1210,6 +1264,7 @@
       <input id="lgPin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="••••" style="margin-top:10px">
       <button class="btn primary" id="lgOk" style="margin-top:14px">Entrar</button>
       <button class="link" id="lgForgot" style="margin-top:10px">Olvidé mi PIN</button>
+      ${o.onCambiarEmpresa ? `<button class="link" id="lgEmp" style="margin-top:4px">Cambiar empresa</button>` : ""}
     </div>`;
     document.body.appendChild(el);
     const pinEl = el.querySelector("#lgPin");
@@ -1226,6 +1281,7 @@
         toast(x.hasta ? textoBloqueo(x.hasta) : "PIN incorrecto · quedan " + (MAX_INTENTOS - x.n) + " intento(s)");
       }
     };
+    const ce = el.querySelector("#lgEmp"); if (ce) ce.onclick = () => o.onCambiarEmpresa();
     const forgot = el.querySelector("#lgForgot");
     if (forgot) forgot.onclick = () => {
       const u = getUser(el.querySelector("#lgUser").value);
@@ -1272,7 +1328,7 @@
     audit, auditList, timbradoStatus, vigenciaText, timbradoListHTML, timbradoSheet, activateTimbrado,
     DE_TYPES, deType, HABILITABLES, MOTIVOS_NC, MOTIVOS_ND, MOTIVOS_REM, MODOS_TRANSPORTE, CONSTANCIAS, labelOf,
     normTimbrado, typeEnabled, nextNum, bumpNum, tiposFieldsHTML, readTipos, bindTipos, usedTiposOf, inutilizar,
-    MOTIVOS_BAJA_TIM, motivoBajaText, bloqueadoHasta, intentoFallido, intentoOk, textoBloqueo, forzarCambioPin, solicitarPinSheet, habKeys, habOf, habFieldsHTML, readHab, bindHab, activarSheet, bajaSheet, ampliarSheet,
+    MOTIVOS_BAJA_TIM, motivoBajaText, recientes, olvidarReciente, necesitaRuc, rucGate, bloqueadoHasta, intentoFallido, intentoOk, textoBloqueo, forzarCambioPin, solicitarPinSheet, habKeys, habOf, habFieldsHTML, readHab, bindHab, activarSheet, bajaSheet, ampliarSheet,
     SOL_TIPOS, solicitudes, solicitudesDe, solicitudesPendientes, guardarSolicitud, actualizarSolicitud, solicitudesHTML, solicitudSheet, aplicarSolicitud, revisarSolicitudSheet, timbradoPanelHTML,
     establecimientosOf, puntosOf, puntoInfo, puntoLabel, puntosDeUsuario, keyOf, pad3, timbradosOf, estPtoHTML, estPtoAction, inutilSheet, inutilListHTML,
     certStatus, PRESTADORES, queueFor, alertsFor, SEND_LIMIT_H, encodeCatalog, decodeCatalog, productSheet,

@@ -13,7 +13,7 @@ const { chromium } = require('playwright'); const S = process.argv[2]; const BAS
    for (const k of pin) await pg.click(`.pin-keys [data-pk="${k}"]`); await pg.click('[data-pok]'); await pg.waitForSelector('.receipt');
  };
  // 1) Modo un dispositivo = administrador de la empresa
- await f.goto(BASE + '/facturador/'); await f.fill('#pin1', '1234'); await f.fill('#pin2', '1234'); await f.click('#pinOk');
+ await f.goto(BASE + '/facturador/'); if (await f.$('#rucIn')) { await f.fill('#rucIn', '80012345-0'); await f.click('#rucOk'); await f.click('#rucConfirm'); } await f.fill('#pin1', '1234'); await f.fill('#pin2', '1234'); await f.click('#pinOk');
  console.log('dispositivo inicio:', (await txt(f, 'h2')), '| pestañas:', await f.$$eval('.tab', t => t.filter(x => x.style.display !== 'none').map(x => x.textContent.trim()).join(',')));
  await f.click('.tab[data-go=settings]');
  console.log('dispositivo gestión:', await f.$$eval('.section-title', x => x.map(e => e.textContent.trim()).join(' | ')));

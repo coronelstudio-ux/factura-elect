@@ -5,6 +5,8 @@ El detalle de cada cambio, con lo pedido y lo decidido, está en `docs/cambios-p
 
 ## 0.9 · 30/11/2026
 
+- **Ingreso a Facturación por RUC (cambio 12):** el primer ingreso pide el RUC y lo recuerda; cambio de empresa con recientes.
+
 - **Timbrado unificado (cambio 7):** panel desplegable destacado "Timbrado: datos autorizados por la DNIT" con establecimientos, cajas, tipos, alertas y aviso de la DNIT. Las cajas van dentro del timbrado y se dan de baja con él.
 - **Solicitudes al estudio (cambio 8):** timbrado nuevo, ampliación, baja y cancelación, con comprobante obligatorio; el estudio aprueba (se aplica solo) o rechaza con motivo.
 - **Recargo por caja (cambio 9):** Gs 15.000 por mes por cada caja adicional (el plan incluye 1).

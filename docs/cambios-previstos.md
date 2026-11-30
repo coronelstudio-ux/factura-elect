@@ -5,30 +5,7 @@ Formato: lo que pidió el usuario, la propuesta y las dudas abiertas.
 
 ## Pendientes
 
-### 12. Ingreso a Facturación por RUC, recordado en el dispositivo
-
-- **Pedido:** hoy Facturación abre siempre una sola empresa (la que quedó activa). Para ingresar debería pedirse el **RUC**; después ese RUC queda **por defecto en el celular**, con la opción de **cambiar de empresa**.
-- **Cómo está hoy:**
-  - Facturación abre la empresa "activa" del dispositivo, que se fija desde Administración o es la de ejemplo.
-  - La pantalla de ingreso muestra los usuarios de esa empresa. No hay forma de elegir otra empresa si el usuario no tiene más de una asignada.
-  - El PIN del dispositivo (modo sin usuarios) es uno solo para todo el celular.
-- **Propuesta:**
-  1. **Primer ingreso en un celular:** pantalla "Ingreso a Facturación" con el campo **RUC** (con dígito verificador, validado con el módulo 11).
-     - Si el RUC corresponde a una empresa habilitada, se muestra su nombre para confirmar: "Comercial Ejemplo S.A. · RUC 80012345-0 · Continuar".
-     - Si no, un mensaje genérico, para no revelar qué RUC existen: "No se encontró una empresa habilitada con ese RUC".
-  2. **Después,** el ingreso normal de esa empresa: usuario y PIN, o el PIN del dispositivo si no tiene usuarios.
-  3. **El RUC queda recordado en el celular.** Las próximas veces se abre directo el ingreso de esa empresa, con su nombre y RUC arriba y un enlace **"Cambiar empresa"**.
-  4. **Cambiar empresa** (desde la pantalla de ingreso o desde Mi perfil): cierra la sesión y vuelve a pedir el RUC.
-     - **Empresas recientes:** si en el celular se usaron varias, aparecen como accesos rápidos (nombre y RUC), con la última por defecto. Se pueden quitar de la lista.
-  5. **PIN del dispositivo por empresa:** si un celular usa varias empresas sin usuarios, cada una tiene su propio PIN.
-  6. **Administración** no cambia (es del estudio). **Notas de pedido** sigue sin RUC hasta la base de datos: sin servidor, un RUC cargado en otro celular no se puede encontrar.
-  7. **Sin servidor (demo):** se encuentran solo las empresas registradas en el mismo dispositivo. Con la base de datos, la búsqueda por RUC será en el servidor.
-- **Dudas:**
-  1. ¿Se recuerdan **varias empresas recientes**, con la última por defecto (propuesta), o solo la última?
-  2. ¿Un **PIN del dispositivo por empresa** (propuesta), o uno solo para todo el celular como hoy?
-  3. ¿Se muestra el **nombre de la empresa para confirmar** antes de pedir el usuario y el PIN (propuesta)?
-  4. ¿**Notas de pedido** espera a la base de datos para pedir el RUC (propuesta)?
-
+(Ninguno por ahora.)
 
 ## Previstos para más adelante
 
@@ -960,3 +937,28 @@ Movida a "Previstos para más adelante" (decisión del usuario).
   2. **Sin integración continua:** las pruebas se siguen corriendo a mano.
   3. Lo de la app final pasa a "Previstos para más adelante".
 - **Estado:** aplicado (salvo integración continua, que el usuario decidió no usar).
+
+### 12. Ingreso a Facturación por RUC, recordado en el dispositivo
+
+- **Pedido:** hoy Facturación abre siempre una sola empresa (la que quedó activa). Para ingresar debería pedirse el **RUC**; después ese RUC queda **por defecto en el celular**, con la opción de **cambiar de empresa**.
+- **Cómo está hoy:**
+  - Facturación abre la empresa "activa" del dispositivo, que se fija desde Administración o es la de ejemplo.
+  - La pantalla de ingreso muestra los usuarios de esa empresa. No hay forma de elegir otra empresa si el usuario no tiene más de una asignada.
+  - El PIN del dispositivo (modo sin usuarios) es uno solo para todo el celular.
+- **Propuesta:**
+  1. **Primer ingreso en un celular:** pantalla "Ingreso a Facturación" con el campo **RUC** (con dígito verificador, validado con el módulo 11).
+     - Si el RUC corresponde a una empresa habilitada, se muestra su nombre para confirmar: "Comercial Ejemplo S.A. · RUC 80012345-0 · Continuar".
+     - Si no, un mensaje genérico, para no revelar qué RUC existen: "No se encontró una empresa habilitada con ese RUC".
+  2. **Después,** el ingreso normal de esa empresa: usuario y PIN, o el PIN del dispositivo si no tiene usuarios.
+  3. **El RUC queda recordado en el celular.** Las próximas veces se abre directo el ingreso de esa empresa, con su nombre y RUC arriba y un enlace **"Cambiar empresa"**.
+  4. **Cambiar empresa** (desde la pantalla de ingreso o desde Mi perfil): cierra la sesión y vuelve a pedir el RUC.
+     - **Empresas recientes:** si en el celular se usaron varias, aparecen como accesos rápidos (nombre y RUC), con la última por defecto. Se pueden quitar de la lista.
+  5. **PIN del dispositivo por empresa:** si un celular usa varias empresas sin usuarios, cada una tiene su propio PIN.
+  6. **Administración** no cambia (es del estudio). **Notas de pedido** sigue sin RUC hasta la base de datos: sin servidor, un RUC cargado en otro celular no se puede encontrar.
+  7. **Sin servidor (demo):** se encuentran solo las empresas registradas en el mismo dispositivo. Con la base de datos, la búsqueda por RUC será en el servidor.
+- **Decidido:**
+  1. Se recuerdan **varias empresas recientes**, con la última por defecto.
+  2. En la demo se mantiene **un solo PIN del dispositivo** para todo el celular.
+  3. Se muestra el **nombre de la empresa para confirmar** antes del ingreso.
+  4. **Notas de pedido** espera a la base de datos para pedir el RUC.
+- **Estado:** aplicado el 30/11/2026.

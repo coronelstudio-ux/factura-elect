@@ -27,7 +27,7 @@ const { chromium } = require('playwright'); const S = process.argv[2]; const BAS
  const [dl2] = await Promise.all([p.waitForEvent('download'), p.click('[data-pdfshare]')]); console.log('compartir → descarga:', dl2.suggestedFilename(), '| chip:', !!(await p.$('text=PDF enviado')));
  const code = await p.evaluate(() => FE.encodePedido(JSON.parse(localStorage.getItem('ped_pedidos'))[0]));
  // Facturador recibe la nota con dirección y teléfono
- const f = await ctx.newPage(); watch(f); await f.goto(BASE + '/facturador/'); await f.fill('#pin1', '1234'); await f.fill('#pin2', '1234'); await f.click('#pinOk');
+ const f = await ctx.newPage(); watch(f); await f.goto(BASE + '/facturador/'); if (await f.$('#rucIn')) { await f.fill('#rucIn', '80012345-0'); await f.click('#rucOk'); await f.click('#rucConfirm'); } await f.fill('#pin1', '1234'); await f.fill('#pin2', '1234'); await f.click('#pinOk');
  await f.click('.tab[data-go=pedidos]'); console.log('título Facturador:', (await f.textContent('h2')).trim());
  await f.click('[data-paste]'); await f.fill('#pCode', code); await f.click('.sheet [data-ok]');
  const det = (await f.textContent('#screen')).replace(/\s+/g, ' ');

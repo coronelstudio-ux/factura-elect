@@ -9,7 +9,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
  const watch = p => { p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text().slice(0, 160))); };
  const must = (c, msg) => { if (!c) errs.push('Falló: ' + msg); };
  const f = await ctx.newPage(); watch(f);
- await f.goto(BASE + '/facturador/'); await f.fill('#pin1', '1234'); await f.fill('#pin2', '1234'); await f.click('#pinOk');
+ await f.goto(BASE + '/facturador/'); if (await f.$('#rucIn')) { await f.fill('#rucIn', '80012345-0'); await f.click('#rucOk'); await f.click('#rucConfirm'); } await f.fill('#pin1', '1234'); await f.fill('#pin2', '1234'); await f.click('#pinOk');
  await f.click('.tab[data-go=settings]');
  must(await f.$('.tim-panel [data-timadd]'), 'el modo un dispositivo gestiona el timbrado directamente');
  await f.click('[data-useradd]'); await f.fill('#uName', 'Dueño Prueba'); await f.selectOption('#uRole', 'admincliente'); await f.fill('#uPin', '3333'); await f.click('.sheet [data-ok]');

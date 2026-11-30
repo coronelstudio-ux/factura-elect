@@ -12,7 +12,7 @@ const X = '<img src=x onerror="window.__xss=1">"\'<b>X</b>';
  };
  // Facturación: empresa, cliente y producto con HTML
  const f = await ctx.newPage(); watch(f);
- await f.goto(BASE + '/facturador/'); await f.fill('#pin1', '1234'); await f.fill('#pin2', '1234'); await f.click('#pinOk');
+ await f.goto(BASE + '/facturador/'); if (await f.$('#rucIn')) { await f.fill('#rucIn', '80012345-0'); await f.click('#rucOk'); await f.click('#rucConfirm'); } await f.fill('#pin1', '1234'); await f.fill('#pin2', '1234'); await f.click('#pinOk');
  await f.evaluate(x => { const e = FE.T.ensureEmpresas(); e.name = 'Empresa ' + x; e.fantasy = x; e.address = x; FE.T.saveEmpresa(e); }, X);
  await f.reload(); if (await f.$('#pin1')) { await f.fill('#pin1', '1234'); await f.click('#pinOk'); }
  await check(f, 'inicio');

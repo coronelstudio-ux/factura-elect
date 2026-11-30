@@ -6,7 +6,7 @@ const { chromium } = require('playwright'); const S = process.argv[2]; const BAS
  const f = await ctx.newPage(); watch(f);
  const approve = () => f.evaluate(() => { const r = Math.random; Math.random = () => { Math.random = r; return 0.9; }; });
  const confirm = async (pin) => { await f.click('[data-wemit]'); await approve(); for (const k of pin) await f.click(`.pin-keys [data-pk="${k}"]`); await f.click('[data-pok]'); await f.waitForSelector('.receipt'); };
- await f.goto(BASE + '/facturador/'); await f.fill('#pin1', '1234'); await f.fill('#pin2', '1234'); await f.click('#pinOk');
+ await f.goto(BASE + '/facturador/'); if (await f.$('#rucIn')) { await f.fill('#rucIn', '80012345-0'); await f.click('#rucOk'); await f.click('#rucConfirm'); } await f.fill('#pin1', '1234'); await f.fill('#pin2', '1234'); await f.click('#pinOk');
  // Unipersonal con fantasía
  await f.evaluate(() => { const e = FE.T.listEmpresas()[0]; e.taxpayerType = "1"; e.name = "Juan Carlos Pérez Gómez"; e.fantasy = "Librería El Sol";
    const c = document.createElement('canvas'); c.width = 200; c.height = 200; const g = c.getContext('2d'); g.fillStyle = '#1F7A4D'; g.beginPath(); g.arc(100,100,90,0,7); g.fill(); g.fillStyle='#fff'; g.font='bold 70px sans-serif'; g.fillText('LS', 50, 125); e.logo = c.toDataURL(); FE.T.saveEmpresa(e); });
@@ -39,7 +39,7 @@ const { chromium } = require('playwright'); const S = process.argv[2]; const BAS
  for (const k of '1111') await a.click(`.pin-keys [data-pk="${k}"]`); await a.click('[data-pok]'); await a.waitForSelector('.receipt');
  console.log('boletas:', await a.evaluate(() => JSON.parse(localStorage.getItem('fe_boletas')).map(b => [b.period, b.monto, b.vence, b.numero, b.vista])));
  // Facturador del cliente: aviso en Ajustes
- await a.evaluate(() => { const e = FE.T.listEmpresas().find(x => x.name === 'Cliente Uno SRL'); localStorage.setItem('fe_activeEmpresa', JSON.stringify(e.id)); }); await a.reload();
+ await a.evaluate(() => { const e = FE.T.listEmpresas().find(x => x.name === 'Cliente Uno SRL'); FE.T.setActive(e.id); }); await a.reload();
  if (await a.$('#pin1')) { await a.fill('#pin1', '1234'); await a.click('#pinOk'); } // empresa cliente sin usuarios: PIN del dispositivo (el estudio no ingresa)
  console.log('punto en Ajustes:', !!(await a.$('.tab[data-go="settings"] .badge.dot')));
  await a.click('.tab[data-go=settings]'); console.log('aviso:', (await a.textContent('.boleta-alert')).replace(/\s+/g, ' ').trim());
