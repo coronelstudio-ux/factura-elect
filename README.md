@@ -171,6 +171,21 @@ Emitir un documento sigue el flujo de una transferencia bancaria, tomando como m
   - la empresa ve la respuesta en su Inicio y en el panel.
 - **Recargo por caja:** el plan incluye 1 caja; cada caja adicional del timbrado activo suma **Gs 15.000 por mes** (concepto "Caja adicional" en Tarifas).
 
+## Privacidad: el estudio no entra a la Facturación del cliente
+
+- **Ingreso:** a la Facturación de una empresa solo ingresan sus usuarios. El estudio ingresa únicamente a **su propia empresa**, desde donde emite las facturas del servicio. En Administración no hay "Abrir en el Facturador".
+- **Controles desde Administración** (sin ver el contenido del negocio), todos registrados y visibles para la empresa en su Actividad, marcados "por el estudio":
+  - suspender o reactivar la emisión por seguridad, con motivo y PIN;
+  - bloquear o desbloquear un usuario de la empresa;
+  - timbrados, cajas e inutilización;
+  - estado de los documentos **sin datos del cliente** (número, tipo, fecha, estado, monto y motivo del rechazo), con la descarga del XML;
+  - cancelar un documento **solo a pedido formal** de la empresa (solicitud).
+- **PIN del administrador de la empresa:**
+  - en el ingreso, "Olvidé mi PIN" → solicitud formal al estudio (titular, cédula y teléfono);
+  - el administrador general verifica la identidad y genera un **PIN temporal**: vence a las 24 horas y **se cambia en el primer ingreso**;
+  - a los demás usuarios los maneja el propio administrador de la empresa.
+- **Bloqueo por intentos:** 5 PIN incorrectos bloquean el ingreso 15 minutos (todos los usuarios y el PIN del dispositivo).
+
 ## Mi perfil
 
 - En las tres apps, arriba de todo en **Ajustes**, una tarjeta con el ícono, el nombre y el rol abre **Mi perfil**.
@@ -268,6 +283,7 @@ El primer paso de **Nueva** muestra todos los tipos: los habilitados para elegir
   - boleta;
   - **seguridad**: carga HTML malicioso en los campos y verifica que nunca se ejecute.
   - Para correr solo una: `node tests/e2e/run.js emision`.
+  - Una prueba que falla se reintenta una vez; si pasa al reintentar, el resumen la informa como **inestable**.
 - **Seguridad web:** las cuatro páginas tienen política de contenido (CSP). Solo se cargan scripts propios, sin manejadores en línea.
 - Antes de cada envío se sigue la lista de verificación de `CLAUDE.md`.
 

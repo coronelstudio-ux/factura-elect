@@ -81,6 +81,7 @@
     if (MOD_OF_TYPE[ty.code] && !mod(MOD_OF_TYPE[ty.code])) return { ok: false, state: "hidden", why: "Módulo no habilitado" };
     if (!ty.available) return { ok: false, state: "soon", why: ty.reason };
     if ((ty.code === "5" || ty.code === "6") && !esAdm()) return { ok: false, state: "hidden", why: "Exclusivo del administrador de la empresa" };
+    if (company.bloqueo) return { ok: false, state: "off", why: "Emisión suspendida por el estudio: " + company.bloqueo.motivo + ". Para regularizar, contacte al estudio." };
     if (billing.state === "suspendido") return { ok: false, state: "off", why: billing.text + ". Para regularizar, contacte al estudio. Los documentos emitidos siguen disponibles." };
     if (!t || !timbradoOk()) return { ok: false, state: "off", why: timbradoProblem() || "No hay timbrado activo" };
     const key = curPunto();
@@ -141,6 +142,7 @@
       </div>
       ${billing.state === "suspendido" ? `<div class="notice bad"><b>Emisión suspendida</b>${esc(billing.text)}. ${adm ? "Para regularizar, contacte al estudio." : "Contacte al administrador de la empresa."} Los documentos emitidos siguen disponibles.</div>`
         : billing.state === "vencido" && adm ? `<div class="notice warn"><b>Pago del servicio vencido</b>${esc(billing.text)}.</div>` : ""}
+      ${company.bloqueo ? `<div class="notice bad"><b>Emisión suspendida por el estudio</b>${esc(company.bloqueo.motivo)}. Para regularizar, contacte al estudio.</div>` : ""}
       ${adm ? timbradoNotice() : !st.ok && st.state !== "hidden" && billing.state !== "suspendido" ? `<div class="notice bad"><b>No es posible emitir</b>${esc(st.why)}</div>` : ""}
       ${adm && company.cert && T.certStatus(company.cert).state !== "ok" ? `<div class="notice warn"><b>Certificado de firma</b>${esc(T.certStatus(company.cert).text)}. Lo renueva el estudio.</div>` : ""}
       ${adm ? (() => { const r = T.solicitudesDe(company.id).filter(x => !x.visto && (x.estado === "aprobada" || x.estado === "rechazada") && x.tipo !== "pin"); return r.length ? `<div class="notice ${r.some(x => x.estado === "rechazada") ? "bad" : "ok"}"><b>${r.length} solicitud(es) respondida(s) por el estudio</b>El detalle está en Gestión → Timbrado.</div>` : ""; })() : ""}
@@ -1547,7 +1549,7 @@
   // Actividad de la empresa (auditoría) para el administrador
   function actividadHTML() {
     const l = T.auditList().filter(a => a.empresaId === company.id).slice(0, 30);
-    return l.length ? l.map(a => `<div class="kv"><span><b>${esc(a.action)}</b><br><span class="small muted">${esc(a.detail || "")}</span></span><span class="small muted" style="text-align:right">${fmtDate(a.ts)}<br>${esc(a.user || "")}</span></div>`).join("")
+    return l.length ? l.map(a => `<div class="kv"><span><b>${esc(a.action)}</b>${a.role === "maestro" || a.role === "operador" ? ' <span class="tag">por el estudio</span>' : ""}<br><span class="small muted">${esc(a.detail || "")}</span></span><span class="small muted" style="text-align:right">${fmtDate(a.ts)}<br>${esc(a.user || "")}</span></div>`).join("")
       : `<div class="muted small">Sin actividad registrada.</div>`;
   }
   // ---- Mi perfil ----
@@ -1669,8 +1671,11 @@
         if (create) {
           if (a !== p2.value.trim()) { toast("Los PIN no coinciden"); return; }
           deviceStore.set("pin", await hash(a)); setUnlocked(true); el.remove(); toast("PIN guardado");
-        } else if (await check(a)) { setUnlocked(true); el.remove(); }
-        else { p1.value = ""; toast("PIN incorrecto"); }
+        } else {
+          const b = T.bloqueadoHasta("dispositivo"); if (b) { p1.value = ""; toast(T.textoBloqueo(b)); return; }
+          if (await check(a)) { T.intentoOk("dispositivo"); setUnlocked(true); el.remove(); }
+          else { p1.value = ""; const x = T.intentoFallido("dispositivo"); toast(x.hasta ? T.textoBloqueo(x.hasta) : "PIN incorrecto · quedan " + (5 - x.n) + " intento(s)"); }
+        }
       };
       el.querySelector("#pinOk").onclick = submit;
       el.addEventListener("keydown", e => { if (e.key === "Enter") submit(); });
@@ -1707,7 +1712,9 @@
   // ================= Acceso: usuarios con PIN o PIN del dispositivo =================
   // Si hay usuarios con acceso a esta empresa, cada uno entra con su PIN y sus permisos.
   // Si no hay ninguno, se usa el PIN del dispositivo como antes (todo permitido).
-  const LOGIN_ROLES = ["maestro", "admincliente", "facturador"]; // el operador (soporte) usa Administración; el vendedor, Notas de pedido
+  // Ingresan solo los usuarios de la empresa. El estudio entra únicamente a su propia empresa (la que emite las facturas del servicio).
+  const esEmpresaEstudio = () => company.id === T.tarifas().estudioEmpresaId;
+  const LOGIN_ROLES = esEmpresaEstudio() ? ["maestro", "admincliente", "facturador"] : ["admincliente", "facturador"];
   const Access = {
     usersMode: () => T.usersFor(company.id, LOGIN_ROLES).length > 0,
     init() {
@@ -1724,7 +1731,7 @@
       });
     },
     login() {
-      T.loginOverlay({ title: "Facturador · " + company.name, users: T.usersFor(company.id, LOGIN_ROLES), onSuccess: u => {
+      T.loginOverlay({ title: "Facturación · " + company.name, empresaId: company.id, users: T.usersFor(company.id, LOGIN_ROLES), onSuccess: u => {
         user = u; T.setSession("fac", u); log("Ingreso al Facturador", ""); toast("Sesión iniciada: " + u.name); render();
       } });
     },
@@ -1736,7 +1743,7 @@
     }
   };
   function switchEmpresa() {
-    const list = T.empresasOf(user);
+    const list = T.empresasOf(user).filter(e => !(user && T.ROLES[user.role].estudio) || e.id === T.tarifas().estudioEmpresaId);
     if (list.length < 2) return;
     T.empresaPicker(list, company.id, id => { if (id !== company.id) { T.setActive(id); log("Cambio de empresa", T.getEmpresa(id).name); location.reload(); } });
   }

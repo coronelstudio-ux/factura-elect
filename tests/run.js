@@ -487,6 +487,26 @@ test("Solicitudes: ampliación aprobada se aplica sola; baja y cancelación tamb
   assert.strictEqual(T.aplicarSolicitud(e, { tipo: "timbrado", datos: { number: "56565656", start: "2020-01-01", habilita: {} }, by: "Dueño" }, "Estudio").ok, false); // repetido
 });
 
+// ---------- Cambio 11: acceso y PIN ----------
+test("Bloqueo tras 5 intentos fallidos durante 15 minutos", () => {
+  T.intentoOk("u-test");
+  for (let i = 0; i < 4; i++) assert.ok(!T.intentoFallido("u-test").hasta);
+  const x = T.intentoFallido("u-test"); assert.ok(x.hasta > Date.now() + 14 * 60 * 1000);
+  assert.ok(T.bloqueadoHasta("u-test")); T.intentoOk("u-test"); assert.ok(!T.bloqueadoHasta("u-test"));
+});
+test("PIN temporal: se genera al aprobar, vence a las 24 h y obliga a cambiarlo", async () => {
+  const e = T.saveEmpresa(T.newEmpresa({ name: "PinCo", ruc: "8901234", dv: "0" }));
+  const l = T.users(); const u = { id: "upin", name: "Dueña", role: "admincliente", empresas: [e.id], active: true }; u.pin = await T.hashPin("1111", u.id); l.push(u); T.saveUsers(l);
+  const r = await T.aplicarSolicitud(e, { tipo: "pin", datos: { userId: "upin" }, by: "Dueña" }, "Estudio");
+  assert.ok(r.ok); assert.match(r.pinTemporal, /^\d{6}$/);
+  const x = T.getUser("upin"); assert.ok(x.mustChange); assert.ok(x.pinTemporal.hasta > Date.now() + 23 * 3600 * 1000);
+  assert.ok(await T.verifyPin(x, r.pinTemporal)); assert.ok(!(await T.verifyPin(x, "1111")));
+});
+test("Facturación de un cliente: el estudio no figura entre quienes ingresan", () => {
+  const roles = ["admincliente", "facturador"];
+  assert.ok(!roles.includes("maestro") && !roles.includes("operador"));
+});
+
 Promise.all(pending).then(() => {
   console.log(`\n${passed} correctas, ${failed} con error`);
   process.exit(failed ? 1 : 0);

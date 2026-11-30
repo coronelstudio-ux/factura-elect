@@ -70,11 +70,12 @@ const { chromium } = require('playwright'); const S = process.argv[2]; const BAS
  // en el facturador del cliente, sin módulo de pedidos
  await f.reload(); if (await f.$('#lgPin')) { await f.selectOption('#lgUser', { label: 'Admin Prueba · Administrador general' }); await f.fill('#lgPin', '1111'); await f.click('#lgOk'); }
  console.log('cliente sin pedidos → pestaña visible:', await f.$eval('.tab[data-go=pedidos]', e => e.style.display !== 'none'));
- await f.evaluate(() => { const e = FE.T.listEmpresas().find(x => x.name === 'Comercial Ejemplo S.A.'); localStorage.setItem('fe_activeEmpresa', JSON.stringify(e.id)); }); await f.reload();
- if (await f.$('#lgPin')) { await f.selectOption('#lgUser', { label: 'Admin Prueba · Administrador general' }); await f.fill('#lgPin', '1111'); await f.click('#lgOk'); }
- await f.click('.tab[data-go=history]'); await f.click('.row[data-open]');
- const [xd] = await Promise.all([f.waitForEvent('download'), f.click('[data-xml]')]);
+ // El estudio no ingresa a la Facturación del cliente: el XML se descarga desde Administración
+ const g = await ctx.newPage(); watch(g); await g.goto(BASE + '/admin/');
+ if (await g.$('#lgPin')) { await g.fill('#lgPin', '1111'); await g.click('#lgOk'); }
+ await g.click('.tab[data-go=empresas]'); await g.click('.card .row >> text=Comercial Ejemplo S.A.');
+ const [xd] = await Promise.all([g.waitForEvent('download'), g.click('[data-xmlemp] >> nth=0')]);
  const x = require('fs').readFileSync(await xd.path(), 'utf8'); require('fs').writeFileSync(S + '/ejemplo.xml', x);
  console.log('XML:', xd.suggestedFilename(), x.length, 'bytes', /<rDE/.test(x), /SIN FIRMA/.test(x), /<dCarQR>/.test(x));
- await f.screenshot({ path: S + '/detalle-xml.png', fullPage: true });
+ if (!/<rDE/.test(x)) errs.push('XML sin rDE');
  console.log('errores:', errs); await b.close(); if (errs.length) process.exit(1); })().catch(e => { console.error(e.message); process.exit(1); });

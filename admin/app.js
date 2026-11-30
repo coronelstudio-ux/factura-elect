@@ -272,7 +272,6 @@
       <h2>${esc(e.name)}</h2>
       <div style="margin-bottom:10px">${statusChip(e)} ${e.demo ? chip("neutral", "Datos de ejemplo") : ""}</div>
       ${alerts.filter(a => a.level !== "info").map(a => `<div class="notice ${a.level === "bad" ? "bad" : "warn"}" style="margin-top:6px">${esc(a.text)}</div>`).join("")}
-      <a class="btn soft" href="../facturador/" data-openfac="${esc(e.id)}" style="display:flex;align-items:center;justify-content:center;margin-top:12px;text-decoration:none">Abrir en el Facturador</a>
       ${step < 6 && e.env !== "prod" && can("empresa.tecnico") ? `<button class="btn" data-continuealta style="margin-top:10px">Continuar el alta guiada (paso ${step} de 6)</button>` : ""}
       ${section("Datos de la empresa", `<div class="card">
           ${kv("RUC", esc(e.ruc) + "-" + esc(e.dv))}${kv("Nombre de fantasía", esc(e.fantasy || "-"))}${kv("Actividad", esc(e.activity || "-"))}
@@ -298,11 +297,20 @@
       ${section("Documentos emitidos", `<div class="card">
           ${T.DE_TYPES.filter(ty => ty.available && inv.some(i => String(i.deType || "1") === ty.code && i.status === "ok")).map(ty => kv(esc(ty.short) + " aprobadas", inv.filter(i => String(i.deType || "1") === ty.code && i.status === "ok").length)).join("") || kv("Aprobados", 0)}${kv("Rechazadas por corregir", inv.filter(i => i.status === "bad" && !i.cancelled).length)}
           ${kv("Canceladas", inv.filter(i => i.cancelled).length)}${kv("Pendientes de envío", inv.filter(i => i.status === "warn").length)}
+          <div class="section-title" style="margin-top:14px">Últimos documentos (sin datos del cliente)</div>
+          ${inv.slice(0, 15).map(i => `<div class="kv"><span><b>${esc(T.deType(i.deType).short)} ${esc(i.number)}</b><br><span class="small muted">${esc(fmtDate(i.date))} · ${i.cancelled ? "Cancelado" : i.status === "ok" ? "Aprobado" : i.status === "bad" ? "Rechazado: " + esc(i.reason || "") : "Pendiente de envío"}</span></span>
+            <span style="text-align:right"><span class="amount">${gs(i.total || 0)}</span>${i.kude && user.role === "maestro" ? `<br><button class="link" data-xmlemp="${esc(e.id)}|${esc(i.id)}" style="min-height:0;padding:0">XML</button>` : ""}</span></div>`).join("") || `<div class="muted small">Sin documentos.</div>`}
+          <div class="muted small" style="margin-top:8px">El estudio no entra a la Facturación de la empresa: ve el estado de los documentos sin los datos de sus clientes.</div>
         </div>`)}
+      ${can("empresa.tecnico") ? section("Controles del estudio", `<div class="card">
+          ${e.bloqueo ? `<div class="notice bad" style="margin-top:0"><b>Emisión suspendida</b>${esc(e.bloqueo.motivo)} · ${esc(e.bloqueo.by)} · ${esc(fmtDate(e.bloqueo.at))}</div>` : ""}
+          <button class="btn ${e.bloqueo ? "primary" : ""}" data-bloqemp style="${e.bloqueo ? "" : "color:var(--bad)"}">${e.bloqueo ? "Reactivar la emisión" : "Suspender la emisión (seguridad)"}</button>
+          <div class="muted small" style="margin-top:8px">Para un acceso comprometido u otro motivo de seguridad. La suspensión por falta de pago es automática. Todo queda registrado y visible para la empresa.</div>
+        </div>`) : ""}
       ${section("Usuarios de la empresa", `<div class="card">
           ${empUsers.length ? empUsers.map(u => `<div class="row" style="cursor:default"><div class="main"><div class="title">${esc(u.name)}${u.active === false ? " (inactivo)" : ""}</div>
-            <div class="sub">${esc(T.ROLES[u.role].label)}</div></div>${can("usuarios.empresa") ? `<button class="link" data-useredit="${esc(u.id)}">Editar</button>` : ""}</div>`).join("")
-            : `<div class="muted small">Sin usuarios propios. Mientras no tenga, el Facturador usa el PIN del dispositivo o los usuarios del estudio.</div>`}
+            <div class="sub">${esc(T.ROLES[u.role].label)}${u.bloqueo ? " · bloqueado: " + esc(u.bloqueo.motivo) : ""}</div></div>${can("usuarios.empresa") ? `<span style="display:flex;flex-direction:column;align-items:flex-end"><button class="link" data-useredit="${esc(u.id)}">Editar</button><button class="link ${u.bloqueo ? "" : "danger"}" data-userblock="${esc(u.id)}">${u.bloqueo ? "Desbloquear" : "Bloquear"}</button></span>` : ""}</div>`).join("")
+            : `<div class="muted small">Sin usuarios propios. Mientras no tenga, Facturación usa el PIN del dispositivo.</div>`}
           ${can("usuarios.empresa") ? `<button class="add" data-empuseradd>+ Agregar usuario</button>` : ""}
         </div>`)}`;
   }
@@ -650,6 +658,32 @@
     if (ds.openfac) { T.setActive(ds.openfac); log("Abrir en el Facturador", (T.getEmpresa(ds.openfac) || {}).name, ds.openfac); return; } // sigue el enlace
     if (ds.go) { go(ds.go); return; }
     if (ds.openemp) { state.empId = ds.openemp; go("empresa"); return; }
+    if (ds.xmlemp && user.role === "maestro" && window.DEXml) {
+      const [eid, iid] = ds.xmlemp.split("|"), em = T.getEmpresa(eid), d = (T.storeFor(eid).get("invoices", []).find(x => String(x.id) === iid) || {});
+      if (em && d.kude) { const k = d.kude, emi = k.establecimiento ? Object.assign({}, em, { address: k.establecimiento.address || em.address, city: k.establecimiento.city || em.city }) : em;
+        DEXml.download(k, emi); log("XML descargado", em.name + " · " + d.number, eid); toast("XML descargado"); }
+      return;
+    }
+    if ((ds.bloqemp !== undefined || ds.userblock) && emp && can("empresa.tecnico")) {
+      const u = ds.userblock ? T.getUser(ds.userblock) : null, target = u ? u : emp, activo = !!target.bloqueo;
+      const titulo = u ? (activo ? "Desbloquear a " + u.name : "Bloquear a " + u.name) : (activo ? "Reactivar la emisión" : "Suspender la emisión de " + emp.name);
+      sheet(`<h3>${esc(titulo)}</h3><p class="muted small">Queda registrado y visible para la empresa en su Actividad.</p>
+        <label for="blMot">Motivo</label><input id="blMot" data-kb="sentence" placeholder="${activo ? "Ej. Situación resuelta" : "Ej. Acceso no autorizado"}">
+        <label for="cfPin">Confirmación con PIN</label><input id="cfPin" type="password" inputmode="numeric" maxlength="6">
+        <div class="btn-row" style="margin-top:16px"><button class="btn" data-x>Cancelar</button><button class="btn primary" data-ok>${activo ? "Confirmar" : "Bloquear"}</button></div>`, (el, close) => {
+        el.querySelector("[data-x]").onclick = close;
+        el.querySelector("[data-ok]").onclick = async () => {
+          const motivo = el.querySelector("#blMot").value.trim();
+          if (motivo.length < 5) { toast("Falta el motivo (al menos 5 letras)"); return; }
+          if (!(await T.verifyPin(T.getUser(user.id) || user, el.querySelector("#cfPin").value.trim()))) { toast("PIN incorrecto"); return; }
+          if (u) { const l = T.users(), x = l.find(y => y.id === u.id); if (activo) { delete x.bloqueo; x.active = true; } else { x.bloqueo = { motivo, by: user.name, at: new Date().toISOString() }; x.active = false; } T.saveUsers(l); }
+          else { if (activo) delete emp.bloqueo; else emp.bloqueo = { motivo, by: user.name, at: new Date().toISOString() }; T.saveEmpresa(emp); }
+          log(u ? (activo ? "Usuario desbloqueado por el estudio" : "Usuario bloqueado por el estudio") : (activo ? "Emisión reactivada por el estudio" : "Emisión suspendida por el estudio"), (u ? u.name + " · " : "") + motivo, emp.id);
+          close(); render(); toast(activo ? "Listo" : "Bloqueo aplicado");
+        };
+      });
+      return;
+    }
     if (ds.solrev) { if (can("timbrados.editar")) T.revisarSolicitudSheet(ds.solrev, { by: user.name, checkPin: pin => T.verifyPin(T.getUser(user.id) || user, pin), onChange: () => render() }); return; }
     if (ds.newemp !== undefined) { if (can("empresas.alta")) startAlta(null); return; }
     if (ds.continuealta !== undefined && emp) { startAlta(emp); return; }

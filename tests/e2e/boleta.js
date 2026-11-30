@@ -40,7 +40,7 @@ const { chromium } = require('playwright'); const S = process.argv[2]; const BAS
  console.log('boletas:', await a.evaluate(() => JSON.parse(localStorage.getItem('fe_boletas')).map(b => [b.period, b.monto, b.vence, b.numero, b.vista])));
  // Facturador del cliente: aviso en Ajustes
  await a.evaluate(() => { const e = FE.T.listEmpresas().find(x => x.name === 'Cliente Uno SRL'); localStorage.setItem('fe_activeEmpresa', JSON.stringify(e.id)); }); await a.reload();
- if (await a.$('#lgPin')) { await a.selectOption('#lgUser', { label: 'Admin Prueba · Administrador general' }).catch(() => {}); await a.fill('#lgPin', '1111'); await a.click('#lgOk'); }
+ if (await a.$('#pin1')) { await a.fill('#pin1', '1234'); await a.click('#pinOk'); } // empresa cliente sin usuarios: PIN del dispositivo (el estudio no ingresa)
  console.log('punto en Ajustes:', !!(await a.$('.tab[data-go="settings"] .badge.dot')));
  await a.click('.tab[data-go=settings]'); console.log('aviso:', (await a.textContent('.boleta-alert')).replace(/\s+/g, ' ').trim());
  await a.screenshot({ path: S + '/boleta-aviso.png' });

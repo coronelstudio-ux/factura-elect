@@ -891,11 +891,14 @@
       };
       el.querySelector("[data-apr]").onclick = async () => {
         if (!(await pinOk(el, ctx))) return;
-        const r = aplicarSolicitud(emp, x, ctx.by);
+        const r = await aplicarSolicitud(emp, x, ctx.by);
         if (!r.ok) { toast(r.error); return; }
         actualizarSolicitud(id, Object.assign({ estado: "aprobada", revisadoPor: ctx.by, revisadoAt: new Date().toISOString(), visto: false }, r.extra || {}));
         audit("Solicitud aprobada", SOL_TIPOS[x.tipo] + " · " + solResumen(emp, x) + " · por el estudio", emp.id, { name: ctx.by, role: "maestro" });
-        close(); ctx.onChange(); toast(r.msg || "Solicitud aprobada y aplicada");
+        close(); ctx.onChange();
+        if (r.pinTemporal) sheet(`<h3>PIN temporal</h3><p class="muted small">Comunicarlo al titular por teléfono. Vence en 24 horas y se cambia en el primer ingreso. No queda guardado en ningún lugar visible.</p>
+          <div class="pin-temp">${esc(r.pinTemporal)}</div><button class="btn primary" data-x style="margin-top:14px">Listo</button>`, (el2, close2) => { el2.querySelector("[data-x]").onclick = close2; });
+        else toast(r.msg || "Solicitud aprobada y aplicada");
       };
     });
   }
@@ -1112,6 +1115,63 @@
       setTimeout(() => el.querySelector("#uName").focus(), 60);
     });
   }
+  // ---- Bloqueo por intentos fallidos (todos los usuarios y el PIN del dispositivo): 5 intentos → 15 minutos ----
+  const MAX_INTENTOS = 5, BLOQUEO_MS = 15 * 60 * 1000;
+  const bloqueadoHasta = key => { const x = G.get("intentos", {})[key]; return x && x.hasta && Date.now() < x.hasta ? x.hasta : 0; };
+  function intentoFallido(key) {
+    const all = G.get("intentos", {}), x = all[key] || { n: 0 }; x.n = (x.n || 0) + 1;
+    if (x.n >= MAX_INTENTOS) { x.hasta = Date.now() + BLOQUEO_MS; x.n = 0; }
+    all[key] = x; G.set("intentos", all); return x;
+  }
+  function intentoOk(key) { const all = G.get("intentos", {}); if (all[key]) { delete all[key]; G.set("intentos", all); } }
+  const textoBloqueo = hasta => "Demasiados intentos. Ingreso bloqueado hasta las " + new Date(hasta).toTimeString().slice(0, 5) + ".";
+  // ---- PIN temporal (restablecimiento aprobado por el estudio): vence a las 24 h y se cambia en el primer ingreso ----
+  async function aplicarPin(emp, x, by) {
+    const l = users(), u = l.find(y => y.id === (x.datos || {}).userId);
+    if (!u) return { ok: false, error: "No se encontró el usuario" };
+    let temp = ""; const buf = new Uint8Array(6); (global.crypto || crypto).getRandomValues(buf); buf.forEach(b => temp += String(b % 10));
+    u.pin = await hashPin(temp, u.id); u.pinTemporal = { hasta: Date.now() + 24 * 3600 * 1000, por: by }; u.mustChange = true;
+    saveUsers(l); intentoOk(u.id);
+    return { ok: true, pinTemporal: temp, msg: "PIN temporal generado" };
+  }
+  // Cambio obligatorio del PIN temporal en el primer ingreso
+  function forzarCambioPin(u, onDone) {
+    sheet(`<h3>Nuevo PIN</h3><p class="muted small">Se ingresó con un PIN temporal. Para continuar, definir un PIN nuevo (4 a 6 números).</p>
+      <label for="fpNew">PIN nuevo</label><input id="fpNew" type="password" inputmode="numeric" maxlength="6">
+      <label for="fpNew2">Repetir el PIN nuevo</label><input id="fpNew2" type="password" inputmode="numeric" maxlength="6">
+      <button class="btn primary" data-ok style="margin-top:14px">Guardar</button>`, (el, close) => {
+      el.querySelector("[data-ok]").onclick = async () => {
+        const a = el.querySelector("#fpNew").value.trim(), b = el.querySelector("#fpNew2").value.trim();
+        if (!/^\d{4,6}$/.test(a)) { toast("El PIN debe tener de 4 a 6 números"); return; }
+        if (a !== b) { toast("Los PIN no coinciden"); return; }
+        const l = users(), x = l.find(y => y.id === u.id); x.pin = await hashPin(a, x.id); delete x.pinTemporal; delete x.mustChange; saveUsers(l);
+        audit("PIN cambiado (después del restablecimiento)", "", null, x); close(); toast("PIN actualizado"); if (onDone) onDone(x);
+      };
+      const back = el.closest(".sheet-back"); if (back) back.addEventListener("click", ev => { if (ev.target === back) ev.stopPropagation(); }, true);
+    });
+  }
+  // Solicitud formal de restablecimiento del PIN (solo el administrador de la empresa)
+  function solicitarPinSheet(u, empresaId) {
+    if (solicitudesDe(empresaId).some(x => x.tipo === "pin" && x.estado === "enviada" && (x.datos || {}).userId === u.id)) { toast("Ya hay una solicitud de restablecimiento pendiente"); return; }
+    sheet(`<h3>Solicitar un PIN nuevo al estudio</h3>
+      <p class="muted small">El administrador general verifica la identidad por teléfono y con la cédula del titular, y genera un PIN temporal que se cambia en el primer ingreso.</p>
+      <label for="spTit">Nombre del titular del RUC o del representante</label><input id="spTit" data-kb="name">
+      <div class="grid2"><div><label for="spCi">Cédula</label><input id="spCi" data-kb="digits"></div><div><label for="spTel">Teléfono de contacto</label><input id="spTel" data-kb="tel"></div></div>
+      <div class="btn-row" style="margin-top:16px"><button class="btn" data-x>Cancelar</button><button class="btn primary" data-ok>Enviar solicitud</button></div>`, (el, close) => {
+      const back = el.closest(".sheet-back"); if (back) back.style.zIndex = "200"; // por encima de la pantalla de ingreso
+      el.querySelector("[data-x]").onclick = close;
+      el.querySelector("[data-ok]").onclick = () => {
+        const g = id => el.querySelector("#" + id).value.trim();
+        if (g("spTit").length < 3) { toast("Falta el nombre del titular"); return; }
+        if (!/^\d{5,9}$/.test(g("spCi").replace(/\D/g, ""))) { toast("Falta la cédula"); return; }
+        if (g("spTel").replace(/\D/g, "").length < 6) { toast("Falta el teléfono de contacto"); return; }
+        guardarSolicitud({ empresaId, tipo: "pin", datos: { userId: u.id, usuario: u.name, titular: g("spTit"), cedula: g("spCi").replace(/\D/g, ""), telefono: g("spTel") }, by: u.name });
+        audit("Solicitud de restablecimiento del PIN", u.name, empresaId, u);
+        close(); toast("Solicitud enviada al estudio. Se comunicará por teléfono.");
+      };
+    });
+  }
+
   // Último ingreso del usuario (se muestra en Mi perfil)
   function markLogin(id) { const l = users(), u = l.find(x => x.id === id); if (u) { u.lastLoginAt = new Date().toISOString(); saveUsers(l); } }
 
@@ -1149,14 +1209,28 @@
       <select id="lgUser" style="text-align:left">${o.users.map(u => `<option value="${esc(u.id)}">${esc(u.name)} · ${esc(ROLES[u.role].label)}</option>`).join("")}</select>
       <input id="lgPin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="••••" style="margin-top:10px">
       <button class="btn primary" id="lgOk" style="margin-top:14px">Entrar</button>
-      <div class="muted small" style="margin-top:10px">Para recuperar el PIN, contacte al administrador de la empresa.</div>
+      <button class="link" id="lgForgot" style="margin-top:10px">Olvidé mi PIN</button>
     </div>`;
     document.body.appendChild(el);
     const pinEl = el.querySelector("#lgPin");
     const submit = async () => {
-      const u = getUser(el.querySelector("#lgUser").value), pin = pinEl.value.trim();
-      if (await verifyPin(u, pin)) { el.remove(); markLogin(u.id); o.onSuccess(getUser(u.id) || u); }
-      else { pinEl.value = ""; toast("PIN incorrecto"); }
+      const u = getUser(el.querySelector("#lgUser").value), pin = pinEl.value.trim(), b = bloqueadoHasta(u.id);
+      if (b) { toast(textoBloqueo(b)); return; }
+      if (await verifyPin(u, pin)) {
+        if (u.pinTemporal && Date.now() > u.pinTemporal.hasta) { pinEl.value = ""; toast("El PIN temporal venció. Es necesario solicitar uno nuevo."); return; }
+        intentoOk(u.id); el.remove(); markLogin(u.id);
+        const fresh = getUser(u.id) || u;
+        if (fresh.mustChange) forzarCambioPin(fresh, x => o.onSuccess(x)); else o.onSuccess(fresh);
+      } else {
+        pinEl.value = ""; const x = intentoFallido(u.id);
+        toast(x.hasta ? textoBloqueo(x.hasta) : "PIN incorrecto · quedan " + (MAX_INTENTOS - x.n) + " intento(s)");
+      }
+    };
+    const forgot = el.querySelector("#lgForgot");
+    if (forgot) forgot.onclick = () => {
+      const u = getUser(el.querySelector("#lgUser").value);
+      if (u && u.role === "admincliente" && o.empresaId) solicitarPinSheet(u, o.empresaId);
+      else toast(u && ROLES[u.role].estudio ? "Para recuperar el PIN, contacte al administrador general." : "Para recuperar el PIN, contacte al administrador de la empresa.");
     };
     el.querySelector("#lgOk").onclick = submit;
     el.addEventListener("keydown", e => { if (e.key === "Enter") submit(); });
@@ -1198,7 +1272,7 @@
     audit, auditList, timbradoStatus, vigenciaText, timbradoListHTML, timbradoSheet, activateTimbrado,
     DE_TYPES, deType, HABILITABLES, MOTIVOS_NC, MOTIVOS_ND, MOTIVOS_REM, MODOS_TRANSPORTE, CONSTANCIAS, labelOf,
     normTimbrado, typeEnabled, nextNum, bumpNum, tiposFieldsHTML, readTipos, bindTipos, usedTiposOf, inutilizar,
-    MOTIVOS_BAJA_TIM, motivoBajaText, habKeys, habOf, habFieldsHTML, readHab, bindHab, activarSheet, bajaSheet, ampliarSheet,
+    MOTIVOS_BAJA_TIM, motivoBajaText, bloqueadoHasta, intentoFallido, intentoOk, textoBloqueo, forzarCambioPin, solicitarPinSheet, habKeys, habOf, habFieldsHTML, readHab, bindHab, activarSheet, bajaSheet, ampliarSheet,
     SOL_TIPOS, solicitudes, solicitudesDe, solicitudesPendientes, guardarSolicitud, actualizarSolicitud, solicitudesHTML, solicitudSheet, aplicarSolicitud, revisarSolicitudSheet, timbradoPanelHTML,
     establecimientosOf, puntosOf, puntoInfo, puntoLabel, puntosDeUsuario, keyOf, pad3, timbradosOf, estPtoHTML, estPtoAction, inutilSheet, inutilListHTML,
     certStatus, PRESTADORES, queueFor, alertsFor, SEND_LIMIT_H, encodeCatalog, decodeCatalog, productSheet,

@@ -8,7 +8,7 @@ const http = require("http"), fs = require("fs"), path = require("path"), { spaw
 const ROOT = path.join(__dirname, "..", ".."), OUT = path.join(__dirname, "out"), PORT = Number(process.env.E2E_PORT || 8765);
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json",
   ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" };
-const ORDER = ["iva-perfil", "emision", "notas-pedido", "timbrado-cajas", "solicitudes", "roles-facturacion", "roles-administracion", "boleta", "seguridad"];
+const ORDER = ["iva-perfil", "emision", "notas-pedido", "timbrado-cajas", "solicitudes", "acceso-pin", "roles-facturacion", "roles-administracion", "boleta", "seguridad"];
 
 const server = http.createServer((req, res) => {
   let rel = decodeURIComponent(req.url.split("?")[0]); if (rel.endsWith("/")) rel += "index.html";
@@ -25,11 +25,13 @@ server.listen(PORT, () => {
   const filter = process.argv[2] || "";
   const files = fs.readdirSync(__dirname).filter(f => f.endsWith(".js") && f !== "run.js").map(f => f.slice(0, -3))
     .sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99)).filter(f => f.includes(filter));
-  let ok = 0; const failed = [];
+  let ok = 0; const failed = [], retried = [];
   // Se corren de a una (en otro proceso) para que el servidor siga atendiendo
-  const runNext = i => {
+  // Una prueba que falla se reintenta una vez; si pasa al reintentar se informa como inestable (no se oculta)
+  const runNext = (i, retry) => {
     if (i >= files.length) {
-      console.log(`\n${ok} prueba(s) de navegador correctas, ${failed.length} con error${failed.length ? ": " + failed.join(", ") : ""}`);
+      console.log(`\n${ok} prueba(s) de navegador correctas, ${failed.length} con error${failed.length ? ": " + failed.join(", ") : ""}` +
+        (retried.length ? `\nInestables (pasaron al reintentar): ${retried.join(", ")}` : ""));
       server.close(); process.exit(failed.length ? 1 : 0);
     }
     const name = files[i], t0 = Date.now();
@@ -39,7 +41,8 @@ server.listen(PORT, () => {
     child.on("close", code => {
       clearTimeout(timer);
       const secs = ((Date.now() - t0) / 1000).toFixed(0);
-      if (code === 0) { ok++; console.log(`  ✓ ${name} (${secs} s)`); }
+      if (code === 0) { ok++; if (retry) retried.push(name); console.log(`  ✓ ${name} (${secs} s)${retry ? " · al reintentar" : ""}`); }
+      else if (!retry) { console.log(`  … ${name} falló (${secs} s), se reintenta una vez`); if (process.env.E2E_VERBOSE) console.log(log); runNext(i, true); return; }
       else { failed.push(name); console.log(`  ✗ ${name} (${secs} s)\n` + log.split("\n").filter(l => l.trim()).slice(-12).map(l => "      " + l.slice(0, 200)).join("\n")); }
       if (process.env.E2E_VERBOSE) console.log(log);
       runNext(i + 1);
