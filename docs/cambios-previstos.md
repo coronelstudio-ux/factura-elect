@@ -5,59 +5,7 @@ Formato: lo que pidió el usuario, la propuesta y las dudas abiertas.
 
 ## Pendientes
 
-### 10. Buenas prácticas tomadas de ECC (revisión del repositorio coronelstudio-ux/ECC)
-
-- **Pedido:** consultar el repositorio ECC para ver qué nos falta y qué podríamos aplicar, ahora en la demo o más adelante en la app final.
-- **Qué es ECC:** un conjunto de reglas, agentes, comandos, *hooks* y guías para desarrollar con asistentes de IA. Trae reglas de seguridad, pruebas, flujo de trabajo, accesibilidad, rendimiento, bases de datos y despliegue. No es código de facturación: lo útil son sus **prácticas y listas de control**.
-
-#### 10.1 Qué nos falta hoy (comparado con ECC)
-
-| Tema | ECC recomienda | Nuestra demo hoy |
-|---|---|---|
-| Pruebas de punta a punta | Playwright versionado en el repo, con datos de prueba, y en integración continua | Hay pruebas de navegador, pero quedan **fuera del repositorio** (en una carpeta temporal) |
-| Integración continua | Pruebas automáticas en cada envío (CI) | No hay: las pruebas se corren a mano |
-| Pruebas visuales | Capturas en 320, 375, 768, 1024 y 1440 px, en modo claro y oscuro | Solo se revisan 320 y 390 px, a mano |
-| Accesibilidad | Revisión WCAG 2.2 AA: teclado, contraste, lectores de pantalla | Sin revisión sistemática |
-| Seguridad web | Política de contenido (CSP), escapar todo lo dinámico, revisar el uso de `innerHTML` | Se escapan los datos, pero **no hay CSP** y hay 16 usos de `innerHTML` sin auditar |
-| Revisión de clics | Recorrer cada botón para ver que sus efectos no se pisen (*click-path audit*) | No se hizo |
-| Decisiones registradas | ADR: un archivo por decisión de arquitectura | Las decisiones están en `cambios-previstos.md` |
-| Registro de cambios | CHANGELOG con versiones | Solo los commits |
-| Política de seguridad | SECURITY.md: cómo reportar problemas y qué datos se tratan | No hay |
-| Verificación antes de entregar | Lista fija: sintaxis, pruebas, búsqueda de secretos y revisión del diff | Se hace, pero sin lista escrita |
-| Rendimiento | Medición tipo Lighthouse y límites de peso | Sin medir |
-
-#### 10.2 Propuesta para la demo (ahora)
-
-1. **Llevar las pruebas de navegador al repositorio** (`tests/e2e/`), con un solo comando para correrlas. Se unifican las pruebas de emisión, roles, cajas y timbrados, notas de pedido, boleta y XML.
-2. **Integración continua con GitHub Actions:** en cada envío corren `node tests/run.js`, la revisión de sintaxis y las pruebas de navegador. Si algo falla, se ve en GitHub.
-3. **Pruebas visuales en varios anchos** (320, 375, 768, 1024 y 1440 px), en modo claro y oscuro, sin desbordes horizontales.
-4. **Revisión de accesibilidad básica:**
-   - etiquetas de todos los campos;
-   - navegación con teclado;
-   - contraste de los colores;
-   - textos para lectores de pantalla.
-5. **Seguridad web de la demo:**
-   - política de contenido (CSP) en las tres apps;
-   - auditoría de los 16 `innerHTML` para confirmar que todo dato del usuario pasa por `esc()`.
-6. **Revisión de recorridos de botones** en los flujos críticos: emitir, cancelar, nota de crédito, activar o dar de baja un timbrado, e inutilizar.
-7. **CHANGELOG.md**, con las versiones de cada entrega (lo aplicado en cada cambio de la lista).
-8. **Lista de verificación escrita** en `CLAUDE.md`, a cumplir antes de cada envío: sintaxis, pruebas unitarias y de navegador, búsqueda de datos reales o secretos, revisión del diff y subir la versión de la caché.
-
-#### 10.3 Propuesta para la app final
-
-Movida a "Previstos para más adelante" (decisión del usuario).
-
-#### 10.4 Lo que no aplica
-
-- Agentes y comandos para otros lenguajes (Go, Rust, Java, etc.), integraciones con Jira, *trading*, salud y el resto de las herramientas propias de ECC.
-- Instalar ECC entero en el proyecto: conviene tomar solo las reglas y listas que nos sirven.
-
-- **Decidido:**
-  1. Se aplican las propuestas para la demo.
-     - **Primero:** 1 (pruebas en el repositorio), 5 (seguridad web) y 8 (lista de verificación). **Aplicados el 29/11/2026.**
-     - **Después:** 3 (pruebas visuales), 4 (accesibilidad), 6 (recorrido de botones) y 7 (CHANGELOG). **Pendientes.**
-  2. **Sin integración continua:** las pruebas se siguen corriendo a mano.
-  3. Lo de la app final pasa a "Previstos para más adelante".
+(Ninguno por ahora.)
 
 
 ## Previstos para más adelante
@@ -935,3 +883,58 @@ Esto amplía lo que ya existe ("funciones por usuario" y "cajas por usuario") y 
   5. El **restablecimiento por correo** pasa a "Previstos para más adelante" (necesita el servidor).
 - **Estado:** aplicado el 30/11/2026.
 - **Tamaño:** mediano a grande. Toca el ingreso a Facturación, Administración (controles nuevos y solicitudes), la Actividad del contribuyente y la pantalla de ingreso.
+
+### 10. Buenas prácticas tomadas de ECC (revisión del repositorio coronelstudio-ux/ECC)
+
+- **Pedido:** consultar el repositorio ECC para ver qué nos falta y qué podríamos aplicar, ahora en la demo o más adelante en la app final.
+- **Qué es ECC:** un conjunto de reglas, agentes, comandos, *hooks* y guías para desarrollar con asistentes de IA. Trae reglas de seguridad, pruebas, flujo de trabajo, accesibilidad, rendimiento, bases de datos y despliegue. No es código de facturación: lo útil son sus **prácticas y listas de control**.
+
+#### 10.1 Qué nos falta hoy (comparado con ECC)
+
+| Tema | ECC recomienda | Nuestra demo hoy |
+|---|---|---|
+| Pruebas de punta a punta | Playwright versionado en el repo, con datos de prueba, y en integración continua | Hay pruebas de navegador, pero quedan **fuera del repositorio** (en una carpeta temporal) |
+| Integración continua | Pruebas automáticas en cada envío (CI) | No hay: las pruebas se corren a mano |
+| Pruebas visuales | Capturas en 320, 375, 768, 1024 y 1440 px, en modo claro y oscuro | Solo se revisan 320 y 390 px, a mano |
+| Accesibilidad | Revisión WCAG 2.2 AA: teclado, contraste, lectores de pantalla | Sin revisión sistemática |
+| Seguridad web | Política de contenido (CSP), escapar todo lo dinámico, revisar el uso de `innerHTML` | Se escapan los datos, pero **no hay CSP** y hay 16 usos de `innerHTML` sin auditar |
+| Revisión de clics | Recorrer cada botón para ver que sus efectos no se pisen (*click-path audit*) | No se hizo |
+| Decisiones registradas | ADR: un archivo por decisión de arquitectura | Las decisiones están en `cambios-previstos.md` |
+| Registro de cambios | CHANGELOG con versiones | Solo los commits |
+| Política de seguridad | SECURITY.md: cómo reportar problemas y qué datos se tratan | No hay |
+| Verificación antes de entregar | Lista fija: sintaxis, pruebas, búsqueda de secretos y revisión del diff | Se hace, pero sin lista escrita |
+| Rendimiento | Medición tipo Lighthouse y límites de peso | Sin medir |
+
+#### 10.2 Propuesta para la demo (ahora)
+
+1. **Llevar las pruebas de navegador al repositorio** (`tests/e2e/`), con un solo comando para correrlas. Se unifican las pruebas de emisión, roles, cajas y timbrados, notas de pedido, boleta y XML.
+2. **Integración continua con GitHub Actions:** en cada envío corren `node tests/run.js`, la revisión de sintaxis y las pruebas de navegador. Si algo falla, se ve en GitHub.
+3. **Pruebas visuales en varios anchos** (320, 375, 768, 1024 y 1440 px), en modo claro y oscuro, sin desbordes horizontales.
+4. **Revisión de accesibilidad básica:**
+   - etiquetas de todos los campos;
+   - navegación con teclado;
+   - contraste de los colores;
+   - textos para lectores de pantalla.
+5. **Seguridad web de la demo:**
+   - política de contenido (CSP) en las tres apps;
+   - auditoría de los 16 `innerHTML` para confirmar que todo dato del usuario pasa por `esc()`.
+6. **Revisión de recorridos de botones** en los flujos críticos: emitir, cancelar, nota de crédito, activar o dar de baja un timbrado, e inutilizar.
+7. **CHANGELOG.md**, con las versiones de cada entrega (lo aplicado en cada cambio de la lista).
+8. **Lista de verificación escrita** en `CLAUDE.md`, a cumplir antes de cada envío: sintaxis, pruebas unitarias y de navegador, búsqueda de datos reales o secretos, revisión del diff y subir la versión de la caché.
+
+#### 10.3 Propuesta para la app final
+
+Movida a "Previstos para más adelante" (decisión del usuario).
+
+#### 10.4 Lo que no aplica
+
+- Agentes y comandos para otros lenguajes (Go, Rust, Java, etc.), integraciones con Jira, *trading*, salud y el resto de las herramientas propias de ECC.
+- Instalar ECC entero en el proyecto: conviene tomar solo las reglas y listas que nos sirven.
+
+- **Decidido:**
+  1. Se aplican las propuestas para la demo.
+     - **Primero:** 1 (pruebas en el repositorio), 5 (seguridad web) y 8 (lista de verificación). **Aplicados el 29/11/2026.**
+     - **Después:** 3 (pruebas visuales), 4 (accesibilidad), 6 (recorrido de botones) y 7 (CHANGELOG). **Aplicados el 30/11/2026.**
+  2. **Sin integración continua:** las pruebas se siguen corriendo a mano.
+  3. Lo de la app final pasa a "Previstos para más adelante".
+- **Estado:** aplicado (salvo integración continua, que el usuario decidió no usar).

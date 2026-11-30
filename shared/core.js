@@ -490,7 +490,7 @@
   // Búsqueda sin distinguir mayúsculas ni tildes
   const norm = v => String(v == null ? "" : v).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const matches = (q, ...fields) => { const n = norm(q).trim(); return !n || fields.some(f => norm(f).includes(n)); };
-  const searchBox = (value, placeholder) => `<input id="hSearch" type="search" placeholder="${esc(placeholder)}" value="${esc(value || "")}" style="margin-top:12px">`;
+  const searchBox = (value, placeholder) => `<input id="hSearch" type="search" aria-label="${esc(placeholder)}" placeholder="${esc(placeholder)}" value="${esc(value || "")}" style="margin-top:12px">`;
 
   function clientPicker(list, onPick) {
     const rows = q => {

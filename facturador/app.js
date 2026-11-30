@@ -413,7 +413,7 @@
         <span class="ct"><b>${esc(d.name || r.name || (d.mode === "sin" ? "Consumidor final" : d.ruc))}</b><span>${esc(FE.receiverIdText(FE.receiverFromDraft(d, r)))}</span></span>
         <button class="link" data-wchange>Cambiar</button></div>` : ""}
       ${!hasSel || state.wmanual ? `
-        <input id="wSearch" data-kb="search" type="search" class="flow-search" placeholder="Buscá por nombre, RUC o documento" value="${esc(qv)}">
+        <input id="wSearch" data-kb="search" type="search" class="flow-search" aria-label="Buscá por nombre, RUC o documento" placeholder="Buscá por nombre, RUC o documento" value="${esc(qv)}">
         ${typedRuc ? `<button class="contact" data-wruc="${esc(typedRuc)}"><span class="avatar plus">+</span><span class="ct"><b>${esc(reg && reg.name || "Usar este RUC")}</b><span>RUC ${esc(typedRuc)}</span></span><span class="go">›</span></button>` : ""}
         ${list.length ? `<div class="flow-label">${qv ? "Resultados" : "Frecuentes"}</div><div class="contacts">${list.map(contact).join("")}</div>`
           : qv && !typedRuc ? `<div class="muted small" style="margin:10px 2px">Ningún cliente frecuente coincide.${/^\d/.test(qv) ? " Si es un RUC, escribilo con su dígito verificador." : ""}</div>` : ""}
@@ -463,7 +463,7 @@
   function flowAsociada(d) {
     const qv = state.wq || "", facs = invoices.filter(i => isType(i, "1") && i.status === "ok" && !i.cancelled && i.kude && FE.matches(qv, i.client, i.number, i.ruc));
     return `
-      <input id="wSearch" data-kb="search" type="search" class="flow-search" placeholder="Buscá por cliente, número o RUC" value="${esc(qv)}">
+      <input id="wSearch" data-kb="search" type="search" class="flow-search" aria-label="Buscá por cliente, número o RUC" placeholder="Buscá por cliente, número o RUC" value="${esc(qv)}">
       <div class="contacts">${facs.slice(0, 30).map(i => `<button class="contact ${d.assoc && d.assoc.id === i.id ? "sel" : ""}" data-wassoc="${i.id}"><span class="avatar">${esc(initials(i.client))}</span>
         <span class="ct"><b>${esc(i.number)} · ${esc(i.client)}</b><span>${fmtDate(i.date)} · ${esc(FE.money(facTotalOp(i), i.currency))}${d.deType === "5" ? " · saldo " + esc(FE.money(saldoOf(i), i.currency)) : ""}</span></span><span class="go">›</span></button>`).join("")
         || `<div class="muted small" style="margin:10px 2px">${qv ? "Ninguna factura coincide." : "Todavía no hay facturas aprobadas."}</div>`}</div>`;

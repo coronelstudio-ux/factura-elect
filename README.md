@@ -281,11 +281,13 @@ El primer paso de **Nueva** muestra todos los tipos: los habilitados para elegir
   - timbrado y cajas;
   - vistas por rol en Facturación y en Administración;
   - boleta;
-  - **seguridad**: carga HTML malicioso en los campos y verifica que nunca se ejecute.
+  - **seguridad**: carga HTML malicioso en los campos y verifica que nunca se ejecute;
+  - **visual y accesibilidad**: 11 pantallas en 320, 375, 768, 1024 y 1440 px, modo claro y oscuro, sin desborde; campos con etiqueta, botones con nombre, imágenes con texto alternativo;
+  - **recorridos**: emitir y cancelar, nota de crédito por el total, inutilizar, cambiar de timbrado y facturar dos veces una nota de pedido.
   - Para correr solo una: `node tests/e2e/run.js emision`.
   - Una prueba que falla se reintenta una vez; si pasa al reintentar, el resumen la informa como **inestable**.
 - **Seguridad web:** las cuatro páginas tienen política de contenido (CSP). Solo se cargan scripts propios, sin manejadores en línea.
-- Antes de cada envío se sigue la lista de verificación de `CLAUDE.md`.
+- Antes de cada envío se sigue la lista de verificación de `CLAUDE.md`. Las versiones están en `CHANGELOG.md`.
 
 ## KuDE y PDF
 

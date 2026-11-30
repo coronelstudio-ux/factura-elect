@@ -77,7 +77,7 @@
         <span class="ct"><b>${esc(d.name || r.name || (d.mode === "sin" ? "Consumidor final" : d.ruc))}</b><span>${esc(FE.receiverIdText(FE.receiverFromDraft(d, r)))}</span></span>
         <button class="link" data-wedit>Editar</button><button class="link" data-wchange>Cambiar</button></div>` : ""}
       ${!hasSel || state.wmanual ? `
-        ${state.wmanual ? "" : `<input id="wSearch" data-kb="search" type="search" class="flow-search" placeholder="Buscá por nombre, RUC o documento" value="${esc(qv)}">
+        ${state.wmanual ? "" : `<input id="wSearch" data-kb="search" type="search" class="flow-search" aria-label="Buscá por nombre, RUC o documento" placeholder="Buscá por nombre, RUC o documento" value="${esc(qv)}">
         ${typedRuc ? `<button class="contact" data-wruc="${esc(typedRuc)}"><span class="avatar plus">+</span><span class="ct"><b>${esc(reg && reg.name || "Usar este RUC")}</b><span>RUC ${esc(typedRuc)}</span></span><span class="go">›</span></button>` : ""}
         ${list.length ? `<div class="flow-label">${qv ? "Resultados" : "Frecuentes"}</div><div class="contacts">${list.map(contact).join("")}</div>`
           : qv && !typedRuc ? `<div class="muted small" style="margin:10px 2px">Ningún cliente frecuente coincide.${/^\d/.test(qv) ? " Si es un RUC, escribilo con su dígito verificador." : ""}</div>` : ""}`}
