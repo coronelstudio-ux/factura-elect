@@ -264,12 +264,13 @@ Movida a "Previstos para más adelante" (decisión del usuario).
   - la opción 2 funciona si la solicitud y Administración están en el mismo dispositivo, igual que la boleta;
   - la opción 1 queda en "Previstos para más adelante".
 
-- **Dudas:**
-  1. **Cancelar documentos:** ¿el estudio puede cancelar **solo a pedido formal** del contribuyente (propuesta), o también por su cuenta en casos graves (por ejemplo, un documento emitido con un timbrado dado de baja)?
-  2. ¿Estás de acuerdo con que el estudio vea el **estado de los documentos sin datos del cliente** (número, fecha, estado, monto y motivo del rechazo)?
-  3. ¿La verificación para el PIN temporal (teléfono y cédula del titular) te parece suficiente por ahora?
-  4. ¿El **bloqueo tras 5 intentos fallidos** también se aplica a los colaboradores? Propuesta: **sí, a todos los usuarios**.
-  5. El restablecimiento **por correo** queda para cuando haya servidor. ¿De acuerdo?
+- **Decidido:**
+  1. **Cancelar documentos:** el estudio cancela **solo a pedido formal** del contribuyente.
+  2. El estudio ve el **estado de los documentos sin datos del cliente**.
+  3. Para el PIN temporal se verifica **por teléfono y con la cédula del titular** (por ahora).
+  4. **Bloqueo de 15 minutos tras 5 intentos fallidos** para **todos los usuarios**.
+  5. El **restablecimiento por correo** pasa a "Previstos para más adelante" (necesita el servidor).
+- **Estado:** definido, listo para aplicar.
 - **Tamaño:** mediano a grande. Toca el ingreso a Facturación, Administración (controles nuevos y solicitudes), la Actividad del contribuyente y la pantalla de ingreso.
 
 ## Previstos para más adelante
@@ -309,6 +310,8 @@ Temas que no se programan ahora. **Cada vez que se apliquen cambios, preguntar a
    - pruebas de integración con el ambiente de prueba de SIFEN.
 8. **Seguridad perimetral:** revisión OWASP Top 10 antes de publicar.
 9. **Revisión de código** antes de cada cambio grande, con las listas de ECC (seguridad, rendimiento, accesibilidad).
+
+- **Restablecimiento del PIN por correo (del cambio 11):** código de un solo uso, que vence en 15 minutos, enviado al correo de la empresa. Necesita el servidor y el envío de correos.
 
 ## Cambios para la app oficial (con base de datos)
 
