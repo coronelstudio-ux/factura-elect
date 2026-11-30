@@ -106,7 +106,46 @@ Formato: lo que pidió el usuario, la propuesta y las dudas abiertas.
   - **Revisión del estudio:** ve la solicitud junto con lo que ya tiene cargado, con las diferencias resaltadas, y la aprueba o la rechaza con motivo.
   - **Al aprobar,** el timbrado o la ampliación queda cargado y activo automáticamente, con el registro de quién solicitó y quién aprobó.
   - **Sin servidor,** la solicitud solo existe en el dispositivo. El circuito completo (empresa → estudio) necesita la base de datos.
-- **Estado:** idea central confirmada por el usuario. Falta definir el detalle antes de aplicar el cambio 7.
+- **Estado:** idea central confirmada por el usuario.
+- **Propuesta de detalle:**
+  1. **Una sola bandeja "Solicitudes al estudio".** Reúne todo lo que el contribuyente pide al estudio:
+     - **timbrado nuevo** (alta o renovación);
+     - **ampliación** (caja, establecimiento o tipo);
+     - **baja del timbrado** (por ejemplo, cese de actividades);
+     - **cancelación de un documento** (cambio 11);
+     - **restablecimiento del PIN** (cambio 11; este se pide desde la pantalla de ingreso).
+  2. **Quién solicita:** el administrador de la empresa (o el modo un dispositivo).
+     - En Facturación → Gestión → ventana **Timbrado**: botones **Solicitar timbrado nuevo**, **Solicitar ampliación** y **Solicitar baja**.
+     - En el detalle de un documento: **Solicitar cancelación**.
+  3. **Formulario con los datos que autorizó la DNIT,** los mismos de Marangatu → Datos del timbrado:
+     - número de timbrado;
+     - fecha de inicio;
+     - establecimientos (código y dirección);
+     - cajas (código y nombre);
+     - tipos y primer número de cada caja.
+
+     En una ampliación solo se cargan las cajas o los tipos nuevos. Se muestra el aviso del recargo: "Cada caja adicional suma Gs 15.000 por mes" (cambio 9).
+  4. **Comprobante adjunto:** captura o PDF de la aprobación (buzón Marandu o Marangatu), hasta 2 MB.
+  5. **Estados de la solicitud:**
+     - **Enviada** → **Aprobada** o **Rechazada** (con motivo);
+     - mientras no se revise, el contribuyente la puede **anular**.
+  6. **Revisión del estudio** (Administración):
+     - alerta en **Inicio** y lista en la ficha de la empresa;
+     - el administrador general ve la solicitud **al lado de lo que está cargado**, con las diferencias resaltadas, y el comprobante;
+     - **aprueba o rechaza con motivo**.
+  7. **Al aprobar, se aplica automáticamente:**
+     - **timbrado nuevo:** queda cargado y **activo**; el anterior se da de baja por "Cambio de timbrado";
+     - **ampliación:** se agregan las cajas o los tipos al timbrado activo;
+     - **baja:** el timbrado queda dado de baja con el motivo pedido;
+     - **cancelación:** el documento queda cancelado.
+     - En todos los casos queda registrado quién pidió, quién aprobó y cuándo, en la Actividad de ambos.
+  8. **Aviso al contribuyente** del resultado (aprobada o rechazada con motivo), como la boleta.
+  9. **En la demo:** la solicitud viaja si Facturación y Administración están en el mismo dispositivo. Con la base de datos, llegará al estudio como notificación.
+- **Dudas:**
+  1. ¿Una sola bandeja para todas las solicitudes (propuesta), o solo para timbrados?
+  2. Si la solicitud tiene un error, ¿el estudio **solo aprueba o rechaza** (propuesta: el contribuyente corrige y reenvía, porque los datos de la DNIT son su responsabilidad), o puede **corregir** antes de aprobar?
+  3. ¿El comprobante adjunto es **obligatorio** para timbrado nuevo y ampliación? Propuesta: sí.
+  4. ¿El contribuyente puede **solicitar la baja** de su timbrado? Propuesta: sí, siempre como solicitud.
 
 ### 9. Recargo por punto de expedición (caja) adicional
 
