@@ -212,38 +212,65 @@ Movida a "Previstos para más adelante" (decisión del usuario).
 
   Esos principios son la base de la propuesta.
 
-- **Propuesta:**
-  1. **Advertencia al entrar.** Cuando una cuenta del estudio abre la Facturación de un contribuyente (que no sea la empresa del estudio), aparece una pantalla antes de mostrar nada:
-     - Texto: "Ingreso a la facturación de **[empresa]**. Este espacio pertenece al contribuyente. El acceso y todo lo que se haga quedan registrados y visibles para la empresa."
-     - **Motivo obligatorio:** soporte técnico, configuración solicitada por la empresa, revisión de un rechazo, u otro con detalle.
-     - Botones **Ingresar** y **Cancelar**.
-  2. **Franja visible mientras dura el acceso:** "Acceso del estudio · [nombre] · [motivo]", con un botón **Salir del acceso**. Al salir, vuelve a Administración.
-  3. **Solo lectura por defecto:**
-     - el estudio ve, pero no emite, no cancela, no corrige ni cambia la configuración;
-     - para hacer algo, toca **"Habilitar acciones"**, confirma con PIN y queda registrado con su motivo;
-     - es la versión de "mínimo privilegio" de ECC.
-  4. **Registro separado y visible para el contribuyente:**
-     - cada acceso queda con estudio, persona, motivo, inicio, fin y acciones realizadas;
-     - en la **Actividad** del administrador de la empresa aparece una sección **"Accesos del estudio"**;
-     - las acciones hechas en ese acceso llevan la marca "por el estudio".
-  5. **Aviso al contribuyente:** al próximo ingreso del administrador de la empresa, una alerta sencilla: "El estudio ingresó el [fecha] · motivo: [motivo]". Funciona como la boleta; con el servidor, será una notificación.
-  6. **Permiso del contribuyente** (en Gestión → Privacidad). El acceso del estudio queda:
-     - **permitido, con aviso** (propuesta por defecto);
-     - **con autorización previa:** el estudio pide permiso y la empresa aprueba (requiere el servidor);
-     - **solo datos técnicos:** el estudio no entra a documentos ni clientes.
-  7. **Minimización en solo lectura:** en la lista de documentos se muestran número, fecha, total y estado. Los datos personales del cliente (correo, teléfono, dirección) se ocultan, salvo que el motivo lo requiera.
-  8. **Excepción:** la **empresa del estudio** (la que emite las facturas del servicio) no muestra advertencia, porque es propia.
-  9. **Para la app final:**
-     - un **acuerdo de tratamiento de datos** entre el estudio y cada contribuyente (Ley 7593/2025);
-     - revisión periódica de qué personas del estudio tienen acceso a qué empresas;
-     - accesos con vencimiento (por ejemplo, 2 horas).
+- **Primera propuesta (reemplazada):** advertencia al entrar, solo lectura y registro visible. El usuario prefirió ir más a fondo.
+
+- **Nueva dirección (decisión del usuario):**
+  - **El estudio no entra a la Facturación de un contribuyente.** Solo entran los usuarios de la propia empresa.
+  - Desde **Administración**, el estudio puede **controlar, cancelar o anular ciertas acciones**, sin entrar al espacio del contribuyente.
+  - Se agrega un **restablecimiento seguro de la contraseña (PIN) para el contribuyente** (el administrador de la empresa), por correo o con una **solicitud formal al administrador general**. A los demás colaboradores los sigue manejando el propio contribuyente, como hoy.
+
+#### 11.1 El estudio fuera de la Facturación del contribuyente
+
+1. **Se quita "Abrir en el Facturador"** de la ficha de la empresa en Administración.
+2. **El administrador general y el operador ya no aparecen** en la lista de ingreso de la Facturación de una empresa cliente.
+   - **Excepción:** la **empresa del estudio** (la que emite las facturas del servicio), donde el estudio sí factura.
+3. La **factura del servicio** se sigue preparando en la Facturación de la empresa del estudio, como hoy.
+4. La **descarga del XML sin firma** (hoy solo para el administrador general dentro de la Facturación) pasa a Administración. Se descarga desde la lista de documentos de la empresa, sin entrar a su espacio.
+
+#### 11.2 Qué controla el estudio desde Administración (sin ver el contenido del negocio)
+
+| Acción | Para qué | Cómo |
+|---|---|---|
+| **Suspender o reactivar la emisión** de la empresa | Falta de pago (ya existe) o seguridad (acceso comprometido) | Con motivo y PIN; la empresa ve el aviso |
+| **Bloquear o desbloquear un usuario** de la empresa | Un acceso indebido o una persona que dejó la empresa | Con motivo; la empresa ve quién lo bloqueó y por qué |
+| **Timbrados, cajas e inutilización** | Reglas de la DNIT (cambios 2, 4 y 7) | Ya está en Administración |
+| **Estado de los documentos** | Soporte: envíos pendientes, rechazos | Solo número, tipo, fecha, estado, monto y motivo del rechazo. **Sin datos del cliente** (nombre, RUC, correo) |
+| **Cancelar un documento** | Solo **a pedido formal del contribuyente** | La empresa lo solicita desde su app; el estudio lo ejecuta y queda registrado (ver duda 1) |
+| **Restablecer el PIN del contribuyente** | Recuperación de acceso | Ver 11.3 |
+
+- Todo lo que hace el estudio queda en la **Actividad** del contribuyente, marcado **"por el estudio"**, con persona, motivo y fecha.
+
+#### 11.3 Restablecimiento seguro del PIN del contribuyente (administrador de la empresa)
+
+- **A quién aplica:** solo al **administrador de la empresa**. Los facturadores y vendedores los sigue manejando el propio administrador desde Gestión → Equipo (ya existe).
+- **Opción 1, por correo** (método tradicional; requiere el servidor):
+  - en la pantalla de ingreso, **"Olvidé mi PIN"** → se envía un código o un enlace al **correo registrado** de la empresa;
+  - **un solo uso**, vence en **15 minutos**, con límite de intentos;
+  - con el código se define un PIN nuevo;
+  - llega un aviso por correo: "Se cambió el PIN de acceso".
+- **Opción 2, solicitud formal al administrador general** (funciona en la demo):
+  1. En la pantalla de ingreso, **"Olvidé mi PIN" → "Solicitar al estudio"**. El contribuyente completa RUC, nombre del titular, cédula y un teléfono de contacto.
+  2. La solicitud aparece en el **Inicio de Administración** como alerta: "Solicitud de restablecimiento de PIN · [empresa]".
+  3. El administrador general **verifica la identidad**:
+     - por ahora, por teléfono y con la cédula del titular, que debe coincidir con el titular del RUC o con el representante;
+     - más adelante, con la verificación de identidad de la app oficial (O1).
+  4. Genera un **PIN temporal**, que el contribuyente **debe cambiar en su primer ingreso**. Vence a las 24 horas si no se usa.
+  5. Todo queda registrado (quién pidió, quién aprobó, cuándo) y se muestra en la Actividad del contribuyente.
+- **Seguridad general:**
+  - el estudio **nunca ve** el PIN del contribuyente (solo genera uno temporal);
+  - tras 5 intentos fallidos, el ingreso se bloquea 15 minutos;
+  - el PIN temporal no se puede reutilizar.
+- **En la demo** (sin servidor):
+  - la opción 2 funciona si la solicitud y Administración están en el mismo dispositivo, igual que la boleta;
+  - la opción 1 queda en "Previstos para más adelante".
 
 - **Dudas:**
-  1. ¿El estudio entra en **solo lectura por defecto** y habilita acciones con PIN (propuesta), o puede actuar directamente con la advertencia?
-  2. ¿Qué opción de permiso viene por defecto para el contribuyente? Propuesta: **permitido, con aviso**.
-  3. ¿Se ocultan los datos personales de los clientes en el acceso de solo lectura (punto 7)?
-  4. ¿Lo de la app final (punto 9) va a "Previstos para más adelante"?
-- **Tamaño:** mediano. Toca la entrada a Facturación, la auditoría y la Actividad del contribuyente.
+  1. **Cancelar documentos:** ¿el estudio puede cancelar **solo a pedido formal** del contribuyente (propuesta), o también por su cuenta en casos graves (por ejemplo, un documento emitido con un timbrado dado de baja)?
+  2. ¿Estás de acuerdo con que el estudio vea el **estado de los documentos sin datos del cliente** (número, fecha, estado, monto y motivo del rechazo)?
+  3. ¿La verificación para el PIN temporal (teléfono y cédula del titular) te parece suficiente por ahora?
+  4. ¿El **bloqueo tras 5 intentos fallidos** también se aplica a los colaboradores? Propuesta: **sí, a todos los usuarios**.
+  5. El restablecimiento **por correo** queda para cuando haya servidor. ¿De acuerdo?
+- **Tamaño:** mediano a grande. Toca el ingreso a Facturación, Administración (controles nuevos y solicitudes), la Actividad del contribuyente y la pantalla de ingreso.
 
 ## Previstos para más adelante
 
