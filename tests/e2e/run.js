@@ -8,7 +8,7 @@ const http = require("http"), fs = require("fs"), path = require("path"), { spaw
 const ROOT = path.join(__dirname, "..", ".."), OUT = path.join(__dirname, "out"), PORT = Number(process.env.E2E_PORT || 8765);
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json",
   ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" };
-const ORDER = ["iva-perfil", "emision", "notas-pedido", "timbrado-cajas", "roles-facturacion", "roles-administracion", "boleta", "seguridad"];
+const ORDER = ["iva-perfil", "emision", "notas-pedido", "timbrado-cajas", "solicitudes", "roles-facturacion", "roles-administracion", "boleta", "seguridad"];
 
 const server = http.createServer((req, res) => {
   let rel = decodeURIComponent(req.url.split("?")[0]); if (rel.endsWith("/")) rel += "index.html";

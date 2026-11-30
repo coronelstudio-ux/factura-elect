@@ -39,8 +39,8 @@ const { chromium } = require('playwright'); const S = process.argv[2]; const BAS
  await f.screenshot({ path: S + '/mi-negocio.png', fullPage: true });
  await f.click('.tab[data-go=history]'); console.log('admin documentos:', await txt(f, 'h2'), '| filas:', (await f.$$('.card .row[data-open]')).length);
  await f.click('.card .row[data-open]'); console.log('admin puede cancelar:', !!(await f.$('[data-cancel]')));
- await f.click('.tab[data-go=settings]'); await f.click('[data-addpto]'); await f.click('.sheet [data-ok]'); console.log('caja desde Gestión:', await txt(f, '#toast'));
- await f.click('[data-inutil]'); console.log('inutilizar pide PIN:', !!(await f.$('#cfPin'))); await f.click('.sheet [data-x]');
+ await f.click('.tab[data-go=settings]'); console.log('empresa: panel sin carga directa:', !!(await f.$('.tim-panel')), !(await f.$('[data-timadd]')), '| puede solicitar:', !!(await f.$('[data-solamp]')));
+ await f.click('.tim-panel > summary'); await f.click('[data-inutil]'); console.log('inutilizar pide PIN:', !!(await f.$('#cfPin'))); await f.click('.sheet [data-x]');
  console.log('actividad:', (await f.$$('.section-title:text("Actividad") + .card .kv')).length > 0);
  console.log('ancho:', await f.evaluate(() => document.documentElement.scrollWidth));
  console.log('errores:', errs); await b.close(); if (errs.length) process.exit(1); })().catch(e => { console.error(e.message); process.exit(1); });

@@ -431,3 +431,29 @@ body.in-flow .screen { padding-top: calc(env(safe-area-inset-top, 0px) + 8px); }
 .est-block:last-of-type { border-bottom: 0; }
 .est-block.off { opacity: .6; }
 .est-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+/* Panel del timbrado (ventana desplegable destacada) y solicitudes al estudio */
+.tim-panel { border: 2px solid var(--accent); border-radius: 16px; background: var(--surface); margin: 6px 0 16px; overflow: hidden; }
+.tim-panel > summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 14px; cursor: pointer; }
+.tim-panel > summary::-webkit-details-marker { display: none; }
+.tp-ico { width: 40px; height: 40px; border-radius: 12px; background: var(--accent); color: var(--accent-text, #fff); display: flex; align-items: center; justify-content: center; font-size: 20px; flex: none; }
+.tp-sum { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tp-sum span { color: var(--muted); font-size: 13px; }
+.tp-go { color: var(--muted); transition: transform .2s; }
+.tim-panel[open] .tp-go { transform: rotate(180deg); }
+.tp-body { padding: 0 14px 14px; }
+.tp-alert { border-radius: 10px; padding: 8px 10px; margin: 6px 0; font-size: 13.5px; font-weight: 600; }
+.tp-alert.bad { background: color-mix(in srgb, var(--bad) 14%, var(--surface)); color: var(--bad); }
+.tp-alert.warn { background: color-mix(in srgb, #C98A00 16%, var(--surface)); }
+.tp-tim { margin: 10px 0 4px; }
+.tp-est { border-left: 3px solid var(--border); padding-left: 10px; margin: 10px 0; }
+.tp-est-t { font-weight: 700; }
+.tp-caja { margin: 8px 0 0 4px; }
+.tp-caja-t { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tp-caja-t .link { margin-left: auto; min-height: 0; padding: 0; }
+.tp-hist { margin-top: 14px; } .tp-hist > summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+.sol-row { display: flex; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.sol-row:last-child { border-bottom: 0; }
+.sol-row .main { flex: 1; min-width: 0; } .sol-row .sub { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.sol-acts { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.sol-new { color: var(--accent); font-weight: 700; }
+.sol-adj { max-width: 100%; max-height: 240px; display: block; margin: 10px auto; border: 1px solid var(--border); border-radius: 8px; }

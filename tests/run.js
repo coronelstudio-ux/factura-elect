@@ -458,6 +458,35 @@ test("Roles con nombres nuevos y glosario por tipo de usuario", () => {
 });
 test("Fecha con formato único de 24 horas", () => assert.match(FE.fmtDate("2026-11-26T21:09:00"), /^26\/11\/2026 21:09$/));
 
+// ---------- Cambios 7, 8 y 9: timbrado unificado, solicitudes y recargo por caja ----------
+test("Recargo por caja: el plan incluye 1; se cobra cada caja adicional del timbrado activo", () => {
+  const e = T.saveEmpresa(T.newEmpresa({ name: "Cajas", ruc: "6789012", dv: "0", modulos: {}, plan: { desde: "2020-01", cobrarAlta: false } }));
+  const st = T.storeFor(e.id), t = T.tarifas();
+  st.set("timbrados", [{ id: "c1", number: "12121212", start: "2020-01-01", estado: "activo", habilita: { "001-001": { tipos: ["1"], numeros: { "1": 1 } } } }]);
+  assert.strictEqual(T.cargoDe(e, "2030-01").total, t.base);
+  st.set("timbrados", [{ id: "c1", number: "12121212", start: "2020-01-01", estado: "activo", habilita: { "001-001": { tipos: ["1"], numeros: { "1": 1 } }, "001-002": { tipos: ["1"], numeros: { "1": 1 } }, "002-001": { tipos: ["1"], numeros: { "1": 1 } } } }]);
+  const c = T.cargoDe(e, "2030-01");
+  assert.strictEqual(t.cajaExtra, 15000); assert.strictEqual(c.total, t.base + 2 * 15000); assert.ok(c.lines.some(l => /2 caja\(s\) adicional/.test(l[0])));
+});
+test("Solicitudes: ampliación aprobada se aplica sola; baja y cancelación también", () => {
+  const e = T.saveEmpresa(T.newEmpresa({ name: "Solic", ruc: "7890123", dv: "0" })), st = T.storeFor(e.id);
+  st.set("timbrados", [{ id: "s1", number: "34343434", start: "2020-01-01", estado: "activo", habilita: { "001-001": { tipos: ["1"], numeros: { "1": 9 } } } }]);
+  const amp = T.guardarSolicitud({ empresaId: e.id, tipo: "ampliacion", datos: { timbradoId: "s1", number: "34343434", habilita: { "001-001": { tipos: ["5"], numeros: { "5": 1 } }, "001-002": { tipos: ["1"], numeros: { "1": 1 } } } }, by: "Dueño" });
+  assert.strictEqual(T.solicitudesPendientes().filter(x => x.empresaId === e.id).length, 1);
+  assert.ok(T.aplicarSolicitud(e, amp, "Estudio").ok);
+  const t = T.timbradosOf(e)[0];
+  assert.deepStrictEqual(Object.keys(t.habilita).sort(), ["001-001", "001-002"]); assert.ok(t.habilita["001-001"].tipos.includes("5")); assert.strictEqual(T.nextNum(t, "1", "001-001"), 9);
+  st.set("invoices", [{ id: 7, number: "001-001-0000008", deType: "1", status: "ok" }]);
+  assert.ok(T.aplicarSolicitud(e, { tipo: "cancelacion", datos: { invoiceId: 7, number: "001-001-0000008", motivo: "Error de datos" }, by: "Dueño" }, "Estudio").ok);
+  assert.strictEqual(st.get("invoices")[0].cancelled, true);
+  assert.ok(T.aplicarSolicitud(e, { tipo: "baja", datos: { timbradoId: "s1", motivo: "cese", detalle: "" }, by: "Dueño" }, "Estudio").ok);
+  assert.strictEqual(T.timbradosOf(e)[0].estado, "baja");
+  // Timbrado nuevo: queda activo
+  assert.ok(T.aplicarSolicitud(e, { tipo: "timbrado", datos: { number: "56565656", start: "2020-01-01", habilita: { "001-001": { tipos: ["1"], numeros: { "1": 1 } } } }, by: "Dueño" }, "Estudio").ok);
+  assert.strictEqual(T.timbradosOf(e).find(x => x.number === "56565656").estado, "activo");
+  assert.strictEqual(T.aplicarSolicitud(e, { tipo: "timbrado", datos: { number: "56565656", start: "2020-01-01", habilita: {} }, by: "Dueño" }, "Estudio").ok, false); // repetido
+});
+
 Promise.all(pending).then(() => {
   console.log(`\n${passed} correctas, ${failed} con error`);
   process.exit(failed ? 1 : 0);

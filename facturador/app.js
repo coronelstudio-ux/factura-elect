@@ -143,6 +143,7 @@
         : billing.state === "vencido" && adm ? `<div class="notice warn"><b>Pago del servicio vencido</b>${esc(billing.text)}.</div>` : ""}
       ${adm ? timbradoNotice() : !st.ok && st.state !== "hidden" && billing.state !== "suspendido" ? `<div class="notice bad"><b>No es posible emitir</b>${esc(st.why)}</div>` : ""}
       ${adm && company.cert && T.certStatus(company.cert).state !== "ok" ? `<div class="notice warn"><b>Certificado de firma</b>${esc(T.certStatus(company.cert).text)}. Lo renueva el estudio.</div>` : ""}
+      ${adm ? (() => { const r = T.solicitudesDe(company.id).filter(x => !x.visto && (x.estado === "aprobada" || x.estado === "rechazada") && x.tipo !== "pin"); return r.length ? `<div class="notice ${r.some(x => x.estado === "rechazada") ? "bad" : "ok"}"><b>${r.length} solicitud(es) respondida(s) por el estudio</b>El detalle está en Gestión → Timbrado.</div>` : ""; })() : ""}
       ${pp ? `<div class="notice warn"><b>${pp} nota(s) de pedido por facturar</b>Disponibles en Notas de pedido.</div>` : ""}
       ${rejected ? `<div class="notice bad"><b>${rejected} documento(s) rechazado(s)</b>${adm ? "El motivo figura en el detalle de cada documento." : "Para corregirlos, contacte al administrador de la empresa."}</div>` : ""}
       ${pending && adm ? `<div class="notice warn"><b>${pending} documento(s) pendiente(s) de envío</b>Se envían automáticamente.</div>` : ""}
@@ -861,6 +862,7 @@
       ${i.kude && i.status === "ok" ? `<button class="link ${mod("ticket") ? "" : "hidden"}" data-pdfalt="1" style="display:block;margin:4px auto 0">Descargar en formato ${prefs.printFormat === "ticket" ? "A4" : "ticket"}</button>` : ""}
       ${i.kude && user && user.role === "maestro" && window.DEXml ? `<button class="link" data-xml="${esc(i.id)}" style="display:block;margin:4px auto 0">Descargar XML (sin firma)</button>
         <div class="muted small" style="text-align:center">Vista previa para verificar los datos. No es válido para SIFEN: la firma la agrega el servidor.</div>` : ""}
+      ${esAdm() && ok && canCancel(i) && timModo() === "empresa" ? `<button class="link" data-solcancel="${i.id}" style="display:block;margin:6px auto 0">Solicitar la cancelación al estudio</button>` : ""}
       ${i.emailedTo ? `<div class="muted small" style="margin-top:8px">Enviada por correo a ${esc(i.emailedTo)}.</div>` : ""}
       <div class="muted small" style="margin-top:12px">${!esAdm() ? (i.cancelled ? "Cancelado." : "Para cancelar o corregir este documento, contacte al administrador de la empresa.")
         : i.cancelled ? "Cancelado." : i.status === "ok"
@@ -960,6 +962,7 @@
           <div class="title">${esc(T.periodLabel(b.period))}${b.vista ? "" : ' <span class="tag bad">Nueva</span>'}</div><div class="sub">Factura ${esc(b.numero || "")}${b.vence ? " · vence el " + esc(T.isoToDmy(b.vence)) : ""}</div></div>
           <div class="amt">${esc(FE.money(b.monto, "PYG"))}</div></div>`).join("")}</div>`) : ""}
       ${esAdm() && !bols.length ? section("Cuenta del servicio", `<div class="card"><div class="kv"><span class="muted">Estado</span><span>${esc(billing.text)}</span></div></div>`) : ""}
+      ${!can("timbrados.editar") ? "" : T.timbradoPanelHTML(company, { modo: timModo() , open: state.timOpen })}
       ${esAdm() ? "" : section("Caja en uso", `<div class="card">
           <div class="kv"><span class="muted">Caja</span><span>${curPunto() ? esc(T.puntoLabel(company, curPunto())) : "Sin caja habilitada"}${myPuntos().length > 1 ? ` <button class="link" data-pickpunto style="min-height:0;padding:0;margin-left:6px">Cambiar</button>` : ""}</span></div>
           ${activeTimbrado() ? `<div class="kv"><span class="muted">Timbrado activo</span><span>${esc(activeTimbrado().number)}</span></div>` : ""}
@@ -970,8 +973,6 @@
             : `<div class="muted small">Sin usuarios. Con usuarios cargados, cada persona ingresa con su propio PIN y ve solo lo que le corresponde.</div>`}
           <button class="add" data-useradd>+ Agregar persona</button>
         </div>`) : ""}
-      ${!can("timbrados.editar") ? "" : section("Cajas y establecimientos", `<div class="card">${T.estPtoHTML(company, estCtx())}</div>`)}
-      ${!esAdm() ? "" : section("Timbrados e inutilización", `<div class="card">${T.timbradoListHTML(timbrados, { editable: can("timbrados.editar"), emp: company })}<div class="section-title" style="margin-top:16px">Números inutilizados</div>${T.inutilListHTML(company, { edit: can("timbrados.editar") })}</div>`)}
       ${!esAdm() || !mod("productos") ? "" : section("Productos frecuentes", `<div class="card">
           ${products.length ? products.map(p => `<div class="row" style="cursor:default"><div class="main"><div class="title">${esc(p.desc)}</div>
             <div class="sub">${p.code ? esc(p.code) + " · " : ""}Gs ${fmt(p.price)} · ${taxLabel(p.tax)}</div></div>
@@ -1130,6 +1131,7 @@
   // ----- Timbrados: cargar, corregir (solo sin activar), activar, ampliar y dar de baja -----
   const checkPin = pin => user ? T.verifyPin(T.getUser(user.id) || user, pin) : Lock.check(pin);
   function timbradoAction(kind, id) {
+    if (timModo() === "empresa") { toast("Los timbrados los carga y activa el estudio. Para pedir un cambio: Solicitar"); return; }
     if (!can("timbrados.editar")) { toast("Los timbrados los administran el admin maestro y el admin de la empresa"); return; }
     const by = user ? user.name : "Este dispositivo";
     const done = logText => (list, msg) => { timbrados = list; save(); log(logText, msg); toast(msg); render(); };
@@ -1442,6 +1444,14 @@
     if (ds.timdel) { timbradoAction("del", ds.timdel); return; }
     if ((ds.addest !== undefined || ds.addpto !== undefined || ds.renpto || ds.bajapto || ds.editest) && can("timbrados.editar")) { T.estPtoAction(company, ds, estCtx()); return; }
     if (ds.inutil !== undefined && can("timbrados.editar")) { T.inutilSheet(company, estCtx()); return; }
+    if (ds.solnew !== undefined || ds.solamp !== undefined || ds.solbaja !== undefined) {
+      if (!can("timbrados.editar")) return;
+      T.solicitudSheet(company, ds.solnew !== undefined ? "timbrado" : ds.solamp !== undefined ? "ampliacion" : "baja", estCtx()); return;
+    }
+    if (ds.solcancel) { const d = invoices.find(x => x.id === +ds.solcancel); if (d && esAdm()) T.solicitudSheet(company, "cancelacion", Object.assign(estCtx(), { doc: d })); return; }
+    if (ds.solanular) { T.actualizarSolicitud(ds.solanular, { estado: "anulada" }); log("Solicitud anulada", ""); render(); return; }
+    if (ds.solvisto) { T.actualizarSolicitud(ds.solvisto, { visto: true }); render(); return; }
+    if (ds.solrev) { T.revisarSolicitudSheet(ds.solrev, estCtx()); return; }
     if (ds.pickpunto !== undefined) {
       const opts = myPuntos();
       sheet(`<h3>Seleccionar caja</h3><div class="flow-list">${opts.map(k => `<button class="doc-opt ${k === curPunto() ? "on" : ""}" data-pp="${esc(k)}"><span class="abbr">${esc(k.split("-")[1])}</span><span><span class="t">${esc(puntoName(k))}</span><span class="w">${esc(k)} · ${esc((T.puntoInfo(company, k) || {}).address || "")}</span></span></button>`).join("")}</div>
@@ -1529,6 +1539,8 @@
   }
 
   // PDF del KuDE con texto real (seleccionable y buscable), dibujado con jsPDF a partir de los datos.
+  // Modo del panel del timbrado: el estudio (en su propia empresa) y el modo un dispositivo gestionan; la empresa solicita
+  const timModo = () => !user ? "dispositivo" : user.role === "maestro" ? "estudio" : "empresa";
   // Contexto para cajas, establecimientos e inutilización (funciones compartidas en tenant.js)
   const estCtx = () => ({ edit: can("timbrados.editar"), by: user ? user.name : "Este dispositivo", checkPin: pin => user ? T.verifyPin(T.getUser(user.id) || user, pin) : Lock.check(pin),
     log: (what, detail) => log(what, detail), onChange: () => { timbrados = T.timbradosOf(company); invoices = store.get("invoices", invoices); render(); } });
@@ -1611,6 +1623,8 @@
   document.querySelector(".tabbar").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) go(b.dataset.go); });
   // Tecla Escape o atrás del navegador dentro del flujo: un paso atrás
   document.addEventListener("keydown", e => { if (e.key === "Escape" && state.screen === "new" && !document.querySelector(".sheet-back, .pinpad-back, .lock")) { const b = document.querySelector("[data-wback]"); if (b) b.click(); } });
+  // El panel del timbrado recuerda si está abierto al redibujar la pantalla
+  screenEl.addEventListener("toggle", e => { if (e.target.classList && e.target.classList.contains("tim-panel")) state.timOpen = e.target.open; }, true);
   screenEl.addEventListener("keydown", e => {
     if (e.key === "Enter" && e.target.dataset && (e.target.dataset.open || e.target.dataset.openped || e.target.dataset.boleta)) { e.preventDefault(); e.target.click(); }
   });

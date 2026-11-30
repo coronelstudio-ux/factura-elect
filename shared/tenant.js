@@ -164,7 +164,7 @@
   // ================= Planes y cobros del servicio =================
   // Tarifas del estudio (ejemplo inicial, se editan en Admin → Ajustes → Tarifas).
   // incl[concepto] = true: el concepto figura como "Incluido en el plan" y no suma.
-  const TARIFAS_DEF = { base: 89000, incluidos: 100, extraDoc: 500, usuarioExtra: 10000, alta: 150000, venceDia: 10, graciaDias: 10,
+  const TARIFAS_DEF = { base: 89000, incluidos: 100, extraDoc: 500, usuarioExtra: 10000, cajaExtra: 15000, alta: 150000, venceDia: 10, graciaDias: 10,
     modulos: { pedidos: 35000, remision: 20000, autofactura: 15000, usuarios: 0, productos: 0, usd: 10000, correo: 10000, ticket: 10000 },
     incl: { usuarios: true, productos: true }, estudioEmpresaId: "" };
   function tarifas() {
@@ -174,7 +174,8 @@
   const saveTarifas = t => G.set("tarifas", t);
   // Conceptos que se cobran (los módulos usan su clave). unit: el monto es por unidad (documento o usuario).
   const CONCEPTS = [{ key: "base", label: "Plan base" }, { key: "extraDoc", label: "Documento extra", unit: "documento" },
-    { key: "usuarioExtra", label: "Usuario adicional", unit: "usuario" }, { key: "alta", label: "Alta y habilitación (única vez)" }]
+    { key: "usuarioExtra", label: "Usuario adicional", unit: "usuario" }, { key: "cajaExtra", label: "Caja adicional", unit: "caja" },
+    { key: "alta", label: "Alta y habilitación (única vez)" }]
     .concat(MODULES.map(m => ({ key: m.key, label: "Módulo " + m.label, module: true })));
   const conceptOf = key => CONCEPTS.find(c => c.key === key);
   const generalMonto = (t, key) => conceptOf(key) && conceptOf(key).module ? t.modulos[key] || 0 : t[key] || 0;
@@ -226,6 +227,9 @@
     if (docs > inc) add("extraDoc", (docs - inc) + " documento(s) extra × Gs " + FE.fmt(precioDe(emp, "extraDoc").monto), docs - inc);
     const users = usersFor(emp.id).filter(u => !ROLES[u.role].estudio && u.active !== false).length;
     if (hasModule(emp, "usuarios") && users > 1) add("usuarioExtra", (users - 1) + " usuario(s) adicional(es)", users - 1);
+    // Cajas (puntos de expedición) habilitadas en el timbrado activo: el plan incluye 1, se cobra cada adicional por mes
+    const act = timbradosOf(emp).find(t => t.estado === "activo"), cajas = act ? Object.keys(act.habilita).length : 0;
+    if (cajas > 1) add("cajaExtra", (cajas - 1) + " caja(s) adicional(es)", cajas - 1);
     if (p.cobrarAlta && period === p.desde) add("alta", "Alta y habilitación (única vez)");
     // Descuentos por concepto, después los del total
     const ds = descuentosDe(emp).filter(d => descuentoVigente(d, period));
@@ -627,7 +631,7 @@
         <label for="esAdr">Dirección</label><input id="esAdr" data-kb="address" value="${esc(est ? est.address : "")}" ${locked ? "disabled" : ""}>
         <label for="esCity">Ciudad</label><input id="esCity" data-kb="city" value="${esc(est ? est.city : "")}" ${locked ? "disabled" : ""}>
         ${est ? "" : `<label for="esPto">Primera caja</label><input id="esPto" value="Caja 1">`}
-        <div class="btn-row" style="margin-top:16px">${est && !est.baja ? `<button class="btn" data-baja style="color:var(--bad)">Dar de baja</button>` : `<button class="btn" data-x>Cancelar</button>`}${locked ? `<button class="btn" data-x>Cerrar</button>` : `<button class="btn primary" data-ok>Guardar</button>`}</div>`, (el, close) => {
+        <div class="btn-row" style="margin-top:16px">${locked ? "" : `<button class="btn" data-x>Cancelar</button>`}${locked ? `<button class="btn" data-x>Cerrar</button>` : `<button class="btn primary" data-ok>Guardar</button>`}</div>`, (el, close) => {
         el.querySelectorAll("[data-x]").forEach(b => b.onclick = close);
         const bj = el.querySelector("[data-baja]");
         if (bj) bj.onclick = () => { close(); FE.confirmSheet("¿Dar de baja el establecimiento " + est.code + "?", "Sus cajas dejan de usarse para emitir. No se puede deshacer.", "Dar de baja", () => { est.baja = true; save("Establecimiento dado de baja", est.code); }, true); };
@@ -709,6 +713,237 @@
         close(); ctx.onChange(); toast("Números inutilizados");
       };
     });
+  }
+
+  // ================= Solicitudes al estudio (cambio 8) =================
+  // El contribuyente pide al estudio con los datos que autorizó la DNIT; el estudio aprueba o rechaza y, al aprobar, se aplica solo.
+  // { id, empresaId, tipo: "timbrado"|"ampliacion"|"baja"|"cancelacion"|"pin", estado: "enviada"|"aprobada"|"rechazada"|"anulada",
+  //   datos, adjunto: { name, type, data }, by, at, revisadoPor, revisadoAt, motivo, visto }
+  const SOL_TIPOS = { timbrado: "Timbrado nuevo", ampliacion: "Ampliación del timbrado", baja: "Baja del timbrado", cancelacion: "Cancelación de documento", pin: "Restablecimiento del PIN" };
+  const solicitudes = () => G.get("solicitudes", []);
+  const solicitudesDe = empId => solicitudes().filter(x => x.empresaId === empId).sort((a, b) => (b.at || "").localeCompare(a.at || ""));
+  const solicitudesPendientes = () => solicitudes().filter(x => x.estado === "enviada");
+  function guardarSolicitud(o) { const l = solicitudes(); const x = Object.assign({ id: randomId(8), at: new Date().toISOString(), estado: "enviada" }, o); l.unshift(x); G.set("solicitudes", l); return x; }
+  function actualizarSolicitud(id, cambios) { const l = solicitudes(), x = l.find(y => y.id === id); if (x) { Object.assign(x, cambios); G.set("solicitudes", l); } return x; }
+  const solChip = st => st === "enviada" ? '<span class="chip warn">Pendiente de revisión</span>' : st === "aprobada" ? '<span class="chip ok">Aprobada</span>'
+    : st === "rechazada" ? '<span class="chip bad">Rechazada</span>' : '<span class="chip neutral">Anulada</span>';
+  // Resumen legible de lo que se pide
+  function solResumen(emp, x) {
+    const d = x.datos || {}, habTxt = h => Object.keys(h || {}).map(k => puntoLabel(emp, k) + ": " + h[k].tipos.map(c => deType(c).short + " desde " + String(h[k].numeros[c] || 1).padStart(7, "0")).join(", ")).join(" · ");
+    if (x.tipo === "timbrado") return "Nº " + d.number + " · desde " + isoToDmy(d.start) + (d.end ? " al " + isoToDmy(d.end) : "") + " · " + habTxt(d.habilita);
+    if (x.tipo === "ampliacion") return habTxt(d.habilita);
+    if (x.tipo === "baja") return "Timbrado " + (d.number || "") + " · " + labelOf(MOTIVOS_BAJA_TIM, d.motivo) + (d.detalle ? " · " + d.detalle : "");
+    if (x.tipo === "cancelacion") return (deType(d.deType).short || "Documento") + " " + d.number + (d.motivo ? " · " + d.motivo : "");
+    if (x.tipo === "pin") return "Titular: " + (d.titular || "") + " · CI " + (d.cedula || "") + " · Tel. " + (d.telefono || "");
+    return "";
+  }
+  // Lista de solicitudes. ctx: { estudio: bool }
+  function solicitudesHTML(emp, ctx) {
+    const l = solicitudesDe(emp.id).filter(x => x.tipo !== "pin" || ctx.estudio);
+    return l.length ? l.slice(0, 12).map(x => `<div class="sol-row"><div class="main"><div class="title">${esc(SOL_TIPOS[x.tipo])} ${solChip(x.estado)}${!ctx.estudio && !x.visto && (x.estado === "aprobada" || x.estado === "rechazada") ? ' <span class="tag bad">Nueva respuesta</span>' : ""}</div>
+        <div class="sub">${esc(solResumen(emp, x))}</div>
+        <div class="sub">${esc(FE.fmtDate(x.at))} · ${esc(x.by || "")}${x.revisadoPor ? " · revisó " + esc(x.revisadoPor) : ""}${x.estado === "rechazada" && x.motivo ? " · motivo: " + esc(x.motivo) : ""}</div></div>
+        <span class="sol-acts">${ctx.revisa && x.estado === "enviada" ? `<button class="link" data-solrev="${esc(x.id)}">Revisar</button>` : ""}
+        ${!ctx.estudio && x.estado === "enviada" ? `<button class="link danger" data-solanular="${esc(x.id)}">Anular</button>` : ""}
+        ${!ctx.estudio && !x.visto && (x.estado === "aprobada" || x.estado === "rechazada") ? `<button class="link" data-solvisto="${esc(x.id)}">Entendido</button>` : ""}</span></div>`).join("")
+      : `<div class="muted small">Sin solicitudes.</div>`;
+  }
+  // Lee el comprobante adjunto (imagen o PDF, hasta 2 MB)
+  function leerAdjunto(input) {
+    return new Promise(resolve => {
+      const f = input && input.files && input.files[0];
+      if (!f) { resolve(null); return; }
+      if (f.size > 2 * 1024 * 1024) { toast("El comprobante supera 2 MB"); resolve(false); return; }
+      if (!/^image\/|application\/pdf/.test(f.type)) { toast("El comprobante debe ser una imagen o un PDF"); resolve(false); return; }
+      const r = new FileReader(); r.onload = () => resolve({ name: f.name, type: f.type, data: r.result }); r.onerror = () => resolve(false); r.readAsDataURL(f);
+    });
+  }
+  const adjuntoHTML = `<label for="solAdj">Comprobante de la DNIT (captura del buzón Marandu o de Marangatu, imagen o PDF)</label><input id="solAdj" type="file" accept="image/*,application/pdf">`;
+  // Formulario de solicitud del contribuyente. tipo: timbrado | ampliacion | baja | cancelacion. ctx: { by, log, onChange, doc }
+  function solicitudSheet(emp, tipo, ctx) {
+    const act = timbradosOf(emp).find(t => t.estado === "activo");
+    if ((tipo === "ampliacion" || tipo === "baja") && !act) { toast("No hay un timbrado activo"); return; }
+    if (solicitudesDe(emp.id).some(x => x.estado === "enviada" && x.tipo === tipo && (tipo !== "cancelacion" || (x.datos || {}).invoiceId === (ctx.doc || {}).id))) { toast("Ya hay una solicitud igual pendiente de revisión"); return; }
+    const caja = `<button class="link" data-solcaja style="margin-top:6px">+ Agregar una caja o un establecimiento nuevo</button>`;
+    const recargo = `<div class="notice warn" style="margin-top:10px">Cada caja adicional suma ${FE.money(tarifas().cajaExtra, "PYG")} por mes al servicio (el plan incluye 1).</div>`;
+    let body = "";
+    if (tipo === "timbrado") {
+      const prop = act ? JSON.parse(JSON.stringify(act.habilita)) : {};
+      Object.values(prop).forEach(h => h.tipos.forEach(c => h.numeros[c] = 1));
+      body = `<p class="muted small">Datos del timbrado nuevo, tal como figuran en Marangatu → Datos del timbrado. Se proponen las cajas del timbrado actual para confirmar.</p>
+        <label for="sNum">Número de timbrado (8 dígitos)</label><input id="sNum" inputmode="numeric" maxlength="8">
+        <div class="grid2"><div><label for="sStart">Inicio de vigencia</label><input id="sStart" type="date" value="${FE.todayKey()}"></div>
+          <div><label for="sEnd">Fin de vigencia (vacío = sin fin)</label><input id="sEnd" type="date"></div></div>
+        <label>Cajas y tipos habilitados</label>${habFieldsHTML(emp, prop, false)}${caja}${recargo}${adjuntoHTML}`;
+    } else if (tipo === "ampliacion") {
+      body = `<p class="muted small">Solo lo que la DNIT habilitó después: cajas nuevas o tipos nuevos en una caja. Lo que ya está no cambia.</p>
+        ${habFieldsHTML(emp, act.habilita, true)}${caja}${recargo}${adjuntoHTML}`;
+    } else if (tipo === "baja") {
+      body = `<p class="muted small">El timbrado ${esc(act.number)} se da de baja cuando el estudio aprueba la solicitud. Sus cajas quedan dadas de baja con él y no se puede emitir hasta activar otro.</p>
+        <label for="sMot">Motivo</label><select id="sMot">${MOTIVOS_BAJA_TIM.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("")}</select>
+        <label for="sDet">Detalle</label><input id="sDet" data-kb="sentence">`;
+    } else if (tipo === "cancelacion") {
+      body = `<p class="muted small">${esc(deType(ctx.doc.deType).short)} ${esc(ctx.doc.number)}. El estudio la cancela al aprobar la solicitud, dentro del plazo que admite SIFEN.</p>
+        <label for="sDet">Motivo de la cancelación</label><input id="sDet" data-kb="sentence" placeholder="Ej. Error en los datos del cliente">`;
+    }
+    sheet(`<h3>Solicitar: ${esc(SOL_TIPOS[tipo])}</h3>${body}
+      <div class="btn-row" style="margin-top:16px"><button class="btn" data-x>Cancelar</button><button class="btn primary" data-ok>Enviar al estudio</button></div>`, (el, close) => {
+      bindHab(el);
+      el.querySelector("[data-x]").onclick = close;
+      const add = el.querySelector("[data-solcaja]");
+      if (add) add.onclick = () => { close(); estPtoAction(emp, { addpto: "" }, Object.assign({}, ctx, { edit: true, onChange: () => { ctx.onChange(); solicitudSheet(emp, tipo, ctx); } })); };
+      el.querySelector("[data-ok]").onclick = async () => {
+        const g = id => (el.querySelector("#" + id) || {}).value || "";
+        let datos;
+        if (tipo === "timbrado") {
+          const number = g("sNum").replace(/\D/g, ""), habilita = readHab(el);
+          if (!/^\d{8}$/.test(number)) { toast("El timbrado tiene que tener 8 dígitos"); return; }
+          if (!g("sStart")) { toast("Falta la fecha de inicio"); return; }
+          if (g("sEnd") && g("sEnd") < g("sStart")) { toast("La fecha de fin no puede ser anterior a la de inicio"); return; }
+          if (!Object.keys(habilita).length) { toast("Falta marcar al menos un tipo de documento en una caja"); return; }
+          if (timbradosOf(emp).some(t => t.number === number)) { toast("Ese timbrado ya está cargado"); return; }
+          datos = { number, start: g("sStart"), end: g("sEnd"), habilita };
+        } else if (tipo === "ampliacion") {
+          const habilita = readHab(el);
+          if (!Object.keys(habilita).length) { toast("No hay nada nuevo marcado"); return; }
+          datos = { timbradoId: act.id, number: act.number, habilita };
+        } else if (tipo === "baja") {
+          if (g("sMot") === "otro" && !g("sDet").trim()) { toast("Falta el detalle del motivo"); return; }
+          datos = { timbradoId: act.id, number: act.number, motivo: g("sMot"), detalle: g("sDet").trim() };
+        } else {
+          if (g("sDet").trim().length < 5) { toast("Falta el motivo (al menos 5 letras)"); return; }
+          datos = { invoiceId: ctx.doc.id, number: ctx.doc.number, deType: String(ctx.doc.deType || "1"), motivo: g("sDet").trim() };
+        }
+        let adjunto = null;
+        if (tipo === "timbrado" || tipo === "ampliacion") {
+          adjunto = await leerAdjunto(el.querySelector("#solAdj"));
+          if (adjunto === false) return;
+          if (!adjunto) { toast("Falta el comprobante de la DNIT"); return; }
+        }
+        const x = guardarSolicitud({ empresaId: emp.id, tipo, datos, adjunto, by: ctx.by });
+        ctx.log("Solicitud enviada al estudio", SOL_TIPOS[tipo] + " · " + solResumen(emp, x));
+        close(); ctx.onChange(); toast("Solicitud enviada al estudio");
+      };
+    });
+  }
+  // Aplica una solicitud aprobada. Devuelve { ok, error }
+  function aplicarSolicitud(emp, x, by) {
+    const st = storeFor(emp.id), list = timbradosOf(emp), d = x.datos || {}, quien = by + " (a pedido de " + (x.by || "la empresa") + ")";
+    if (x.tipo === "timbrado") {
+      if (list.some(t => t.number === d.number)) return { ok: false, error: "Ese timbrado ya está cargado" };
+      const nt = normTimbrado({ id: randomId(6), number: d.number, start: d.start, end: d.end || "", habilita: d.habilita, estado: "cargado", createdAt: new Date().toISOString(), solicitudId: x.id });
+      list.push(nt); if (!activateTimbrado(list, nt.id, quien)) return { ok: false, error: "No se pudo activar (revisar la fecha de fin)" };
+      st.set("timbrados", list); return { ok: true };
+    }
+    const t = list.find(y => y.id === d.timbradoId && y.estado === "activo");
+    if (x.tipo === "ampliacion") {
+      if (!t) return { ok: false, error: "El timbrado ya no está activo" };
+      Object.keys(d.habilita).forEach(k => { const h = t.habilita[k] || (t.habilita[k] = { tipos: [], numeros: {} }); d.habilita[k].tipos.forEach(c => { if (!h.tipos.includes(c)) { h.tipos.push(c); h.numeros[c] = d.habilita[k].numeros[c] || 1; } }); });
+      normTimbrado(t); st.set("timbrados", list); return { ok: true };
+    }
+    if (x.tipo === "baja") {
+      if (!t) return { ok: false, error: "El timbrado ya no está activo" };
+      t.estado = "baja"; t.active = false; t.baja = { motivo: d.motivo, detalle: d.detalle, at: new Date().toISOString(), user: quien };
+      st.set("timbrados", list); return { ok: true };
+    }
+    if (x.tipo === "cancelacion") {
+      const inv = st.get("invoices", []), i = inv.find(y => y.id === d.invoiceId);
+      if (!i) return { ok: false, error: "No se encontró el documento" };
+      if (i.cancelled) return { ok: false, error: "El documento ya está cancelado" };
+      i.cancelled = true; i.reason = "Cancelada por el estudio a pedido de la empresa (" + d.motivo + ")"; i.cancelledBy = quien;
+      st.set("invoices", inv); return { ok: true };
+    }
+    if (x.tipo === "pin" && typeof aplicarPin === "function") return aplicarPin(emp, x, by);
+    return { ok: false, error: "Tipo de solicitud desconocido" };
+  }
+  // Revisión del estudio: lo pedido al lado de lo cargado, con el comprobante; aprobar (PIN) o rechazar (motivo). ctx: { by, checkPin, onChange }
+  function revisarSolicitudSheet(id, ctx) {
+    const x = solicitudes().find(y => y.id === id); if (!x) return;
+    const emp = getEmpresa(x.empresaId); if (!emp) return;
+    const act = timbradosOf(emp).find(t => t.estado === "activo"), d = x.datos || {};
+    const actual = act ? "Nº " + act.number + " · desde " + isoToDmy(act.start) + " · " + Object.keys(act.habilita).map(k => puntoLabel(emp, k) + ": " + act.habilita[k].tipos.map(c => deType(c).short).join(", ")).join(" · ") : "Sin timbrado activo";
+    const nuevos = x.tipo === "ampliacion" ? Object.keys(d.habilita).flatMap(k => d.habilita[k].tipos.filter(c => !(act && act.habilita[k] && act.habilita[k].tipos.includes(c))).map(c => puntoLabel(emp, k) + " · " + deType(c).short)) : [];
+    const cajasNuevas = (x.tipo === "timbrado" || x.tipo === "ampliacion") ? Object.keys(d.habilita).filter(k => !(act && act.habilita[k])).length : 0;
+    const adj = x.adjunto ? (/^image\//.test(x.adjunto.type) ? `<img class="sol-adj" src="${esc(x.adjunto.data)}" alt="Comprobante adjunto">` : `<button class="btn soft" data-veradj>Ver comprobante (${esc(x.adjunto.name)})</button>`) : "";
+    sheet(`<h3>${esc(SOL_TIPOS[x.tipo])} · ${esc(emp.name)}</h3>
+      <div class="muted small">Solicitada por ${esc(x.by || "")} el ${esc(FE.fmtDate(x.at))}</div>
+      ${x.tipo === "pin" ? "" : `<div class="card" style="margin-top:10px"><div class="kv"><span class="muted">Cargado hoy</span><span>${esc(actual)}</span></div>
+        <div class="kv"><span class="muted">Se pide</span><span class="sol-new">${esc(solResumen(emp, x))}</span></div>
+        ${nuevos.length ? `<div class="kv"><span class="muted">Nuevo</span><span class="sol-new">${esc(nuevos.join(" · "))}</span></div>` : ""}
+        ${cajasNuevas ? `<div class="kv"><span class="muted">Recargo</span><span>${cajasNuevas} caja(s) nueva(s) · ${FE.money(tarifas().cajaExtra, "PYG")} c/u por mes</span></div>` : ""}</div>`}
+      ${x.tipo === "pin" ? `<div class="card" style="margin-top:10px"><div class="kv"><span class="muted">Datos</span><span>${esc(solResumen(emp, x))}</span></div></div>
+        <div class="notice warn">Antes de aprobar, verificar la identidad por teléfono y con la cédula del titular del RUC o del representante.</div>` : ""}
+      ${adj}
+      <label for="rvMot">Motivo (obligatorio para rechazar)</label><input id="rvMot" data-kb="sentence">
+      ${pinFieldHTML}
+      <div class="btn-row" style="margin-top:16px"><button class="btn" data-rech style="color:var(--bad)">Rechazar</button><button class="btn primary" data-apr>Aprobar y aplicar</button></div>
+      <button class="link" data-x style="display:block;margin:8px auto 0">Cerrar</button>`, (el, close) => {
+      el.querySelector("[data-x]").onclick = close;
+      const va = el.querySelector("[data-veradj]");
+      if (va) va.onclick = () => { fetch(x.adjunto.data).then(r => r.blob()).then(b => FE.downloadBlob(b, x.adjunto.name)); };
+      el.querySelector("[data-rech]").onclick = async () => {
+        const motivo = el.querySelector("#rvMot").value.trim();
+        if (motivo.length < 5) { toast("Falta el motivo del rechazo (al menos 5 letras)"); return; }
+        if (!(await pinOk(el, ctx))) return;
+        actualizarSolicitud(id, { estado: "rechazada", motivo, revisadoPor: ctx.by, revisadoAt: new Date().toISOString(), visto: false });
+        audit("Solicitud rechazada", SOL_TIPOS[x.tipo] + " · " + motivo + " · por el estudio", emp.id, { name: ctx.by, role: "maestro" });
+        close(); ctx.onChange(); toast("Solicitud rechazada");
+      };
+      el.querySelector("[data-apr]").onclick = async () => {
+        if (!(await pinOk(el, ctx))) return;
+        const r = aplicarSolicitud(emp, x, ctx.by);
+        if (!r.ok) { toast(r.error); return; }
+        actualizarSolicitud(id, Object.assign({ estado: "aprobada", revisadoPor: ctx.by, revisadoAt: new Date().toISOString(), visto: false }, r.extra || {}));
+        audit("Solicitud aprobada", SOL_TIPOS[x.tipo] + " · " + solResumen(emp, x) + " · por el estudio", emp.id, { name: ctx.by, role: "maestro" });
+        close(); ctx.onChange(); toast(r.msg || "Solicitud aprobada y aplicada");
+      };
+    });
+  }
+
+  // ================= Panel del timbrado (cambio 7) =================
+  // Ventana desplegable propia: timbrado activo → establecimientos → cajas → tipos y próximos números.
+  // ctx: { modo: "estudio" | "empresa" | "dispositivo", open }
+  function timbradoPanelHTML(emp, ctx) {
+    const list = timbradosOf(emp), act = list.find(t => t.estado === "activo"), cargados = list.filter(t => t.estado === "cargado"), bajas = list.filter(t => t.estado === "baja");
+    const lectura = ctx.modo === "lectura", gestiona = ctx.modo === "estudio" || ctx.modo === "dispositivo", pend = solicitudesDe(emp.id).filter(x => x.estado === "enviada" && x.tipo !== "pin");
+    const alertas = [];
+    if (!act) alertas.push(["bad", "Sin timbrado activo: no se puede emitir."]);
+    else {
+      const st = timbradoStatus(act);
+      if (st === "vencido") alertas.push(["bad", "El timbrado venció el " + isoToDmy(act.end) + "."]);
+      if (st === "futuro") alertas.push(["warn", "El timbrado empieza el " + isoToDmy(act.start) + "."]);
+      if (!Object.keys(act.habilita).length) alertas.push(["bad", "Timbrado sin cajas habilitadas."]);
+      Object.keys(act.habilita).forEach(k => { if (!puntoInfo(emp, k)) alertas.push(["warn", "La caja " + k + " no figura entre los establecimientos de la empresa."]); });
+    }
+    if (pend.length) alertas.push(["warn", pend.length + " solicitud(es) pendiente(s) de aprobación del estudio."]);
+    if (cargados.length && gestiona) alertas.push(["warn", cargados.length + " timbrado(s) cargado(s) sin activar."]);
+    // Árbol: establecimiento → cajas
+    const arbol = !act ? "" : (() => {
+      const byEst = {};
+      Object.keys(act.habilita).forEach(k => { const p = puntoInfo(emp, k) || { est: k.split("-")[0], code: k.split("-")[1], nombre: k, address: "" }; (byEst[p.est] = byEst[p.est] || { address: p.address, city: p.city, cajas: [] }).cajas.push({ k, p }); });
+      return Object.keys(byEst).sort().map(e => `<div class="tp-est"><div class="tp-est-t">Establecimiento ${esc(e)} <span class="muted small">${esc([byEst[e].address, byEst[e].city].filter(Boolean).join(", "))}</span></div>
+        ${byEst[e].cajas.map(({ k, p }) => `<div class="tp-caja"><div class="tp-caja-t"><b>${esc(p.nombre)}</b> <span class="muted small">${esc(k)}</span>
+          ${lectura ? "" : `<button class="link" data-renpto="${esc(k)}">Renombrar</button>`}</div>
+          <div class="tipos">${act.habilita[k].tipos.map(c => `<span class="tipo-chip">${esc(deType(c).short)} · ${String(act.habilita[k].numeros[c] || 1).padStart(7, "0")}</span>`).join("")}</div></div>`).join("")}</div>`).join("");
+    })();
+    const resumen = act ? "Nº " + act.number + " · " + (timbradoStatus(act) === "vigente" ? "Activo" : timbradoStatus(act)) + " · " + Object.keys(act.habilita).length + " caja(s)" : "Sin timbrado activo";
+    const acciones = lectura ? "" : gestiona
+      ? `<div class="btn-row" style="margin-top:12px">${act ? `<button class="btn soft" data-timamp="${esc(act.id)}">Ampliar</button><button class="btn" data-timbaja="${esc(act.id)}" style="color:var(--bad)">Dar de baja</button>` : ""}</div>
+         <div class="btn-row" style="margin-top:8px"><button class="btn soft" data-timadd>Cargar timbrado</button><button class="btn soft" data-addpto>+ Caja o establecimiento</button></div>`
+      : `<div class="btn-row" style="margin-top:12px"><button class="btn soft" data-solnew>Solicitar timbrado nuevo</button>${act ? `<button class="btn soft" data-solamp>Solicitar ampliación</button>` : ""}</div>
+         ${act ? `<button class="link" data-solbaja style="display:block;margin:8px auto 0;color:var(--bad)">Solicitar la baja del timbrado</button>` : ""}`;
+    return `<details class="tim-panel" ${ctx.open || !act || alertas.some(a => a[0] === "bad") ? "open" : ""}>
+      <summary><span class="tp-ico" aria-hidden="true">⚑</span><span class="tp-sum"><b>Timbrado: datos autorizados por la DNIT</b><span>${esc(resumen)}</span></span><span class="tp-go" aria-hidden="true">▾</span></summary>
+      <div class="tp-body">
+        <div class="notice warn" style="margin-top:0"><b>Importante</b>Estos datos deben coincidir con lo autorizado por la DNIT en Marangatu. Un cambio indebido puede causar el rechazo de las facturas.</div>
+        ${alertas.map(([lv, t]) => `<div class="tp-alert ${lv}">${esc(t)}</div>`).join("")}
+        ${act ? `<div class="tp-tim"><b>Timbrado Nº ${esc(act.number)}</b> · ${esc(vigenciaText(act))}</div>${arbol}` : ""}
+        ${acciones}
+        ${gestiona && cargados.length ? `<div class="section-title" style="margin-top:16px">Cargados sin activar</div>${timbradoListHTML(cargados, { editable: true, emp })}` : ""}
+        <div class="section-title" style="margin-top:16px">Números inutilizados</div>${inutilListHTML(emp, { edit: !lectura })}
+        <div class="section-title" style="margin-top:16px">Solicitudes al estudio</div>${solicitudesHTML(emp, { estudio: ctx.modo === "estudio" || lectura, revisa: ctx.modo === "estudio" })}
+        ${bajas.length ? `<details class="tp-hist"><summary>Timbrados anteriores (${bajas.length})</summary>${timbradoListHTML(bajas, { editable: true, emp })}</details>` : ""}
+      </div></details>`;
   }
 
   // ================= Certificado =================
@@ -964,6 +1199,7 @@
     DE_TYPES, deType, HABILITABLES, MOTIVOS_NC, MOTIVOS_ND, MOTIVOS_REM, MODOS_TRANSPORTE, CONSTANCIAS, labelOf,
     normTimbrado, typeEnabled, nextNum, bumpNum, tiposFieldsHTML, readTipos, bindTipos, usedTiposOf, inutilizar,
     MOTIVOS_BAJA_TIM, motivoBajaText, habKeys, habOf, habFieldsHTML, readHab, bindHab, activarSheet, bajaSheet, ampliarSheet,
+    SOL_TIPOS, solicitudes, solicitudesDe, solicitudesPendientes, guardarSolicitud, actualizarSolicitud, solicitudesHTML, solicitudSheet, aplicarSolicitud, revisarSolicitudSheet, timbradoPanelHTML,
     establecimientosOf, puntosOf, puntoInfo, puntoLabel, puntosDeUsuario, keyOf, pad3, timbradosOf, estPtoHTML, estPtoAction, inutilSheet, inutilListHTML,
     certStatus, PRESTADORES, queueFor, alertsFor, SEND_LIMIT_H, encodeCatalog, decodeCatalog, productSheet,
     Firmador, ONBOARDING, TEST_CHECKS, MODULES, moduleOf, hasModule, userHas,

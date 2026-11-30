@@ -5,7 +5,7 @@ const { chromium } = require('playwright'); const S = process.argv[2]; const BAS
  const watch = p => { p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text().slice(0, 160))); };
  const tabs = pg => pg.$$eval('.tab', t => t.filter(x => x.style.display !== 'none').map(x => x.textContent.trim()).join(','));
  const a = await ctx.newPage(); watch(a); await a.goto(BASE + '/admin/');
- await a.fill('#fmName', 'Admin Prueba'); await a.fill('#fmPin', '1111'); await a.fill('#fmPin2', '1111'); await a.click('#fmOk'); await a.waitForTimeout(700);
+ await a.fill('#fmName', 'Admin Prueba'); await a.fill('#fmPin', '1111'); await a.fill('#fmPin2', '1111'); await a.click('#fmOk'); await a.waitForSelector('.lock', { state: 'detached', timeout: 10000 }); await a.waitForTimeout(700);
  console.log('general pestañas:', await tabs(a), '| inicio:', await a.$$eval('.section-title', x => x.map(e => e.textContent.trim()).join(' | ')));
  await a.click('.tab[data-go=cobros]'); console.log('cobros:', ((await a.textContent('#screen')) || '').replace(/\s+/g, ' ').slice(0, 160));
  await a.screenshot({ path: S + '/cobros.png', fullPage: true });

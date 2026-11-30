@@ -24,7 +24,7 @@ const { chromium } = require('playwright'); const S = process.argv[2]; const BAS
  await f.click('.sheet [data-x]');
  // Admin
  const a = await ctx.newPage(); watch(a); await a.goto(BASE + '/admin/');
- await a.fill('#fmName', 'Admin Prueba'); await a.fill('#fmPin', '1111'); await a.fill('#fmPin2', '1111'); await a.click('#fmOk'); await a.waitForTimeout(700);
+ await a.fill('#fmName', 'Admin Prueba'); await a.fill('#fmPin', '1111'); await a.fill('#fmPin2', '1111'); await a.click('#fmOk'); await a.waitForSelector('.lock', { state: 'detached', timeout: 10000 }); await a.waitForTimeout(700);
  await a.click('.tab[data-go=ajustes]'); await a.click('.profile-card');
  console.log('perfil admin:', (await a.textContent('.sheet')).replace(/\s+/g, ' ').trim().slice(0, 200));
  await a.screenshot({ path: S + '/perfil-admin.png' });

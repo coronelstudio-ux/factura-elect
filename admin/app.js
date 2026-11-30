@@ -236,6 +236,10 @@
       ${section("Alertas", `<div class="card">${problems.length ? problems.map(a => `<div class="row" data-openemp="${esc(a.e.id)}" role="button" tabindex="0">
           <div class="main"><div class="title">${esc(a.e.name)}</div><div class="sub">${esc(a.text)}</div></div>${chip(levelCls(a.level), a.level === "bad" ? "Urgente" : "Atención")}</div>`).join("")
         : `<div class="muted small">Sin alertas: certificados, timbrados y envíos al día.</div>`}</div>`)}
+      ${can("timbrados.editar") ? (() => { const ids = emps.map(e => e.id), l = T.solicitudesPendientes().filter(x => ids.includes(x.empresaId));
+        return section("Solicitudes de las empresas", `<div class="card">${l.length ? l.map(x => `<div class="row" data-solrev="${esc(x.id)}" role="button" tabindex="0"><div class="main">
+          <div class="title">${esc(T.SOL_TIPOS[x.tipo])} · ${esc((T.getEmpresa(x.empresaId) || {}).name || "")}</div><div class="sub">${esc(fmtDate(x.at))} · ${esc(x.by || "")}</div></div>${chip("warn", "Revisar")}</div>`).join("")
+          : `<div class="muted small">Sin solicitudes pendientes.</div>`}</div>`); })() : ""}
       ${can("cobros") ? cobrosResumen(emps) : ""}
       ${section("Envíos pendientes a SIFEN", `<div class="card">${queue.length ? queue.map(q => `<div class="row" data-openemp="${esc(q.e.id)}" role="button" tabindex="0">
           <div class="main"><div class="title">${esc(q.invoice.number)} · ${esc(q.e.name)}</div><div class="sub">${esc(q.invoice.client)} · Gs ${fmt(q.invoice.total)}</div></div>
@@ -284,21 +288,13 @@
             : `<div class="muted small" style="margin-top:6px">Los certificados los administra el admin maestro.</div>`}
           <div class="muted small" style="margin-top:8px">Aquí se registran solo los datos. El archivo .p12 y su contraseña se cargarán en el servidor (servicio Firmador), nunca en el celular.</div>
         </div>`)}
-      ${section("Establecimientos y cajas", `<div class="card">${estPtoHTML(e)}</div>`)}
-      ${section("Timbrados", `<div class="card">${T.timbradoListHTML(tims, { editable: can("timbrados.editar"), emp: e })}</div>`)}
+      ${T.timbradoPanelHTML(e, { modo: can("timbrados.editar") ? "estudio" : "lectura" , open: state.timOpen })}
       ${section("CSC y ambiente", `<div class="card">
           ${kv("IdCSC de prueba", esc(e.csc || "-"))}${kv("IdCSC de producción", esc(e.cscProd || "Sin cargar"))}${kv("Ambiente", e.env === "prod" ? "Producción" : "Prueba")}
           ${can("empresa.ambiente") ? `<div class="seg" style="margin-top:8px"><button data-setenv="test" class="${e.env !== "prod" ? "on" : ""}">Prueba</button><button data-setenv="prod" class="${e.env === "prod" ? "on" : ""}">Producción</button></div>` : ""}
           ${can("empresa.tecnico") ? `<button class="btn soft" data-editcsc style="margin-top:10px">Editar IdCSC</button>` : ""}
         </div>`)}
       ${can("cobros") ? planSection(e) : ""}
-      ${section("Inutilización de numeración", `<div class="card">
-          ${inutilsOf(e).length ? inutilsOf(e).map(x => `<div class="kv"><span><b>${esc(T.deType(x.deType).short)} · ${esc(T.puntoLabel(e, x.key || x.est + "-" + x.point))} · ${String(x.desde).padStart(7, "0")} al ${String(x.hasta).padStart(7, "0")}</b>
-            <br><span class="small muted">Timbrado ${esc(x.timbrado)} · ${esc(x.motivo)} · ${esc(x.user)}</span></span><span class="small muted">${fmtDate(x.at)}</span></div>`).join("")
-            : `<div class="muted small">No hay rangos inutilizados.</div>`}
-          ${can("timbrados.editar") ? `<button class="add" data-inutil>+ Inutilizar números</button>` : ""}
-          <div class="muted small" style="margin-top:8px">Para números que no se van a usar (saltos, errores de carga). El evento real se enviará a SIFEN desde el servidor.</div>
-        </div>`)}
       ${section("Documentos emitidos", `<div class="card">
           ${T.DE_TYPES.filter(ty => ty.available && inv.some(i => String(i.deType || "1") === ty.code && i.status === "ok")).map(ty => kv(esc(ty.short) + " aprobadas", inv.filter(i => String(i.deType || "1") === ty.code && i.status === "ok").length)).join("") || kv("Aprobados", 0)}${kv("Rechazadas por corregir", inv.filter(i => i.status === "bad" && !i.cancelled).length)}
           ${kv("Canceladas", inv.filter(i => i.cancelled).length)}${kv("Pendientes de envío", inv.filter(i => i.status === "warn").length)}
@@ -649,11 +645,12 @@
   // ================= Eventos =================
   const screenEl = document.getElementById("screen");
   screenEl.addEventListener("click", e => {
-    const t = e.target.closest("button, a, [data-openemp]"); if (!t) return;
+    const t = e.target.closest("button, a, [data-openemp], [data-solrev]"); if (!t) return;
     const ds = t.dataset, emp = T.getEmpresa(state.empId);
     if (ds.openfac) { T.setActive(ds.openfac); log("Abrir en el Facturador", (T.getEmpresa(ds.openfac) || {}).name, ds.openfac); return; } // sigue el enlace
     if (ds.go) { go(ds.go); return; }
     if (ds.openemp) { state.empId = ds.openemp; go("empresa"); return; }
+    if (ds.solrev) { if (can("timbrados.editar")) T.revisarSolicitudSheet(ds.solrev, { by: user.name, checkPin: pin => T.verifyPin(T.getUser(user.id) || user, pin), onChange: () => render() }); return; }
     if (ds.newemp !== undefined) { if (can("empresas.alta")) startAlta(null); return; }
     if (ds.continuealta !== undefined && emp) { startAlta(emp); return; }
     // alta guiada
@@ -774,6 +771,8 @@
     if (e.target.id === "audEmp") { state.auditEmp = e.target.value; render(); return; }
     if (e.target.id === "restoreAll") { const f = e.target.files && e.target.files[0]; if (f) restoreAll(f); return; }
   });
+  // El panel del timbrado recuerda si está abierto al redibujar la pantalla
+  screenEl.addEventListener("toggle", e => { if (e.target.classList && e.target.classList.contains("tim-panel")) state.timOpen = e.target.open; }, true);
   screenEl.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset && e.target.dataset.openemp) { e.preventDefault(); e.target.click(); } });
   document.querySelector(".tabbar").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) { state.alta = null; go(b.dataset.go); } });
 

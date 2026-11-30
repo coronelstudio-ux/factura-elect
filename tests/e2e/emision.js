@@ -49,7 +49,7 @@ const { chromium } = require('playwright'); const S = process.argv[2]; const BAS
  const [dl] = await Promise.all([f.waitForEvent('download'), f.click('[data-pdf]')]); await dl.saveAs(S + '/af2.pdf');
  // 6) Admin: módulos, cobro, factura del servicio
  const a = await ctx.newPage(); watch(a); await a.goto(BASE + '/admin/');
- await a.fill('#fmName', 'Admin Prueba'); await a.fill('#fmPin', '1111'); await a.fill('#fmPin2', '1111'); await a.click('#fmOk');
+ await a.fill('#fmName', 'Admin Prueba'); await a.fill('#fmPin', '1111'); await a.fill('#fmPin2', '1111'); await a.click('#fmOk'); await a.waitForSelector('.lock', { state: 'detached', timeout: 10000 });
  await a.waitForTimeout(500); console.log('lock en admin:', await a.$$eval('.lock h2, .lock .lead', x => x.map(e => e.textContent)));
  await a.waitForTimeout(600); console.log('LOCK:', await a.$$eval('.lock', x => x.map(e => e.textContent.replace(/\s+/g,' ').trim().slice(0,100))));
  await a.click('.tab[data-go=empresas]'); await a.click('[data-openemp]');

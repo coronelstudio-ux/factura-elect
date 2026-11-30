@@ -20,10 +20,10 @@ const { chromium } = require('playwright'); const S = process.argv[2]; const BAS
  console.log('botones timbrado activo:', await f.$$eval('.tim-acts button', x => x.map(e => e.textContent)));
  // Admin: caja 2, ampliar timbrado, usuario asignado
  const a = await ctx.newPage(); watch(a); await a.goto(BASE + '/admin/');
- await a.fill('#fmName', 'Admin Prueba'); await a.fill('#fmPin', '1111'); await a.fill('#fmPin2', '1111'); await a.click('#fmOk'); await a.waitForTimeout(700);
+ await a.fill('#fmName', 'Admin Prueba'); await a.fill('#fmPin', '1111'); await a.fill('#fmPin2', '1111'); await a.click('#fmOk'); await a.waitForSelector('.lock', { state: 'detached', timeout: 10000 }); await a.waitForTimeout(700);
  await a.click('.tab[data-go=empresas]'); await a.click('[data-openemp]');
- await a.click('[data-addpto]'); console.log('sugerido:', await a.inputValue('#ptCode'), await a.inputValue('#ptName')); await a.click('.sheet [data-ok]');
- await a.click('[data-editest="001"]'); console.log('dirección bloqueada (en uso):', await a.$eval('#esAdr', e => e.disabled)); await a.click('.sheet [data-x] >> nth=-1');
+ await a.click('.tim-panel > summary'); await a.click('[data-addpto]'); console.log('sugerido:', await a.inputValue('#ptCode'), await a.inputValue('#ptName')); await a.click('.sheet [data-ok]');
+ console.log('panel del timbrado (estudio):', !!(await a.$('.tim-panel')), '| sin baja suelta de cajas:', !(await a.$('[data-bajapto]')));
  await a.click('[data-timamp]'); await a.check('[data-ht="001-002|1"]'); await a.check('[data-ht="001-002|5"]'); await a.click('.sheet [data-ok]');
  console.log('ampliado:', (await a.textContent('#toast')).trim());
  await a.screenshot({ path: S + '/admin-cajas.png', fullPage: true });

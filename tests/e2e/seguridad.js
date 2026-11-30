@@ -36,7 +36,7 @@ const X = '<img src=x onerror="window.__xss=1">"\'<b>X</b>';
  await p.click('.tab[data-go=settings]'); await check(p, 'ajustes de notas');
  // Administración: nombre del administrador con HTML
  const a = await ctx.newPage(); watch(a); await a.goto(BASE + '/admin/');
- await a.fill('#fmName', 'Admin ' + X); await a.fill('#fmPin', '1111'); await a.fill('#fmPin2', '1111'); await a.click('#fmOk'); await a.waitForTimeout(600);
+ await a.fill('#fmName', 'Admin ' + X); await a.fill('#fmPin', '1111'); await a.fill('#fmPin2', '1111'); await a.click('#fmOk'); await a.waitForSelector('.lock', { state: 'detached', timeout: 10000 }); await a.waitForTimeout(600);
  await check(a, 'inicio de administración'); await a.click('.tab[data-go=empresas]'); await a.click('[data-openemp]'); await check(a, 'ficha de empresa');
  await a.click('.tab[data-go=ajustes]'); await check(a, 'más');
  console.log('seguridad: sin HTML inyectado ni ejecutado en ' + 15 + ' pantallas');

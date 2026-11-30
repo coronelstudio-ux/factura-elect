@@ -5,166 +5,6 @@ Formato: lo que pidió el usuario, la propuesta y las dudas abiertas.
 
 ## Pendientes
 
-### 7. Timbrado unificado: establecimientos y cajas dentro del timbrado, y cuánto controla el contribuyente
-
-- **Pedido:**
-  - Unificar en una sola sección el timbrado, los establecimientos y las cajas (puntos de expedición). Las cajas siempre están vinculadas a un timbrado.
-  - Se pueden agregar, pero no eliminar. Se dan de baja cuando se da de baja el timbrado.
-  - Decidir cuánto control tiene el contribuyente: un cambio indebido puede provocar rechazos de SIFEN y de la DNIT en las facturas emitidas.
-
-- **Cómo está hoy:**
-  - **Secciones separadas.** En Facturación (Gestión) y en Administración hay tres: "Cajas y establecimientos", "Timbrados" e "Inutilización".
-  - **Cajas sueltas.** Se crean aparte y después hay que "ampliar" el timbrado para habilitarlas. Una caja o un establecimiento se puede **dar de baja por separado**, aunque su timbrado siga activo.
-  - **Control del administrador de la empresa.** Hoy puede, con PIN:
-    - cargar, activar, ampliar y dar de baja timbrados;
-    - crear cajas y establecimientos;
-    - inutilizar números.
-
-- **Riesgos de un cambio indebido** (rechazos de SIFEN):
-  - Un código de establecimiento o de caja que no coincide con Marangatu → el CDC y el número no corresponden a lo habilitado.
-  - Un tipo de documento marcado que no está habilitado → rechazo por tipo no autorizado.
-  - Un número de inicio equivocado → números repetidos o saltos sin inutilizar.
-  - Una fecha de inicio errónea → documentos emitidos antes de la vigencia.
-  - Una dirección del establecimiento distinta a la del RUC → datos del emisor inconsistentes.
-  - Dar de baja por error el timbrado activo → se corta la emisión.
-
-- **Propuesta:**
-  1. **Una sola sección "Timbrado"**, con esta estructura:
-     ```
-     Timbrado Nº 12345678 · Activo · desde 01/11/2026
-       Establecimiento 001 · Av. Principal 1234, Asunción
-         Caja 1 (001-001): Factura 0000014 · Nota de crédito 0000001 · …
-         Caja 2 (001-002): Factura 0000002
-       Establecimiento 002 · …
-       [Ampliar: agregar caja, establecimiento o tipo]   [Inutilizar números]   [Dar de baja]
-     Timbrados anteriores (dados de baja) ▸
-     ```
-     - Desaparece la sección "Cajas y establecimientos".
-     - Las cajas y los establecimientos se **cargan dentro del timbrado**: al cargarlo y al ampliarlo, con código, dirección y nombre de la caja.
-  2. **Reglas de las cajas y los establecimientos:**
-     - Se **agregan** al cargar o ampliar el timbrado. **No se eliminan ni se dan de baja por separado.**
-     - Al **dar de baja el timbrado**, sus cajas quedan dadas de baja con él.
-     - Al **cargar un timbrado nuevo**, se proponen las cajas del anterior (mismos códigos), para confirmar o ajustar antes de activar.
-     - El código y la dirección quedan fijos una vez activo el timbrado. Solo se puede cambiar el **nombre interno** de la caja ("Caja 1" → "Caja mostrador"), porque no va a SIFEN.
-     - La asignación de cajas a los usuarios se mantiene entre timbrados, porque usa el código (001-002).
-  3. **Doble control antes de activar.** La pantalla de activación muestra un resumen para comparar con Marangatu → Datos del timbrado:
-     - número de timbrado;
-     - fecha de inicio;
-     - establecimientos con su dirección;
-     - cajas;
-     - tipos y primer número de cada caja.
-
-     Se marca "Coincide con Marangatu" y se confirma con PIN.
-  4. **Cuánto controla cada uno.** Tres niveles posibles:
-
-| Acción | Opción A: todo el estudio (más seguro) | Opción B: mixto (propuesta) | Opción C: como hoy |
-|---|---|---|---|
-| Ver el timbrado, las cajas y los números | Empresa y estudio | Empresa y estudio | Empresa y estudio |
-| Cambiar el nombre interno de una caja | Empresa | Empresa | Empresa |
-| Asignar cajas a los usuarios | Empresa | Empresa | Empresa |
-| Cargar y activar un timbrado | Estudio | **Estudio** | Empresa |
-| Ampliar (agregar caja, establecimiento o tipo) | Estudio | **Empresa solicita, estudio aprueba** | Empresa |
-| Inutilizar números | Estudio | **Empresa, con PIN** | Empresa |
-| Dar de baja un timbrado | Estudio | **Estudio** | Empresa |
-
-     - **Propuesta: opción B.** El estudio, que conoce las reglas de la DNIT, es el único que carga, activa y da de baja. La empresa opera el día a día: nombres, cajas de sus usuarios e inutilización de un salto propio.
-     - Las ampliaciones las **solicita** la empresa desde la app (qué caja o qué tipo y desde qué número) y quedan como alerta en el inicio del estudio para aprobarlas.
-     - Sin servidor, la solicitud queda en el dispositivo, igual que la boleta. Con la base de datos llegará al estudio como notificación.
-  5. **Bloqueos de seguridad**, que ya existen en parte y se refuerzan:
-     - no se emite con una caja que no esté habilitada en el timbrado activo;
-     - no se emite fuera de la vigencia;
-     - un número de inicio menor que uno ya usado se rechaza;
-     - las fechas futuras y los tipos no habilitados se avisan antes de activar.
-  6. **Administración (estudio):** la misma sección unificada en la ficha de la empresa, con la bandeja de **solicitudes de ampliación** para aprobar o rechazar con motivo.
-  7. **Modo un dispositivo** (sin estudio): funciona como hoy, con todo el control y doble confirmación, porque no hay a quién derivar.
-
-- **Decidido (se aceptan las propuestas):**
-  1. Nivel de control **B (mixto)**:
-     - el estudio carga, activa y da de baja;
-     - la empresa cambia nombres de cajas, las asigna a usuarios e inutiliza con PIN;
-     - las ampliaciones se solicitan y las aprueba el estudio (ver cambio 8).
-  2. Al cargar un timbrado nuevo **se proponen las cajas del anterior** para confirmarlas.
-  3. La empresa **mantiene la inutilización**, con PIN.
-  4. El **modo un dispositivo** tiene todo el control, con doble confirmación.
-  5. **Nuevo:** el control de timbrados va en una **ventana desplegable separada del resto**, que resalte su importancia:
-     - en Gestión, una tarjeta propia arriba, con borde y título destacados: "Timbrado: datos autorizados por la DNIT";
-     - cerrada, muestra el resumen (número, estado, cajas, próximo número); al tocarla se despliega el detalle completo y las acciones.
-  6. **Nuevo:** una **alerta sencilla para el contribuyente** dentro de esa ventana, con este texto: "Estos datos deben coincidir con lo autorizado por la DNIT en Marangatu. Un cambio indebido puede causar el rechazo de las facturas."
-     - También se muestran alertas cortas cuando corresponde, por ejemplo "Timbrado sin cajas habilitadas", "Caja sin tipos habilitados" o "Solicitud de ampliación pendiente de aprobación".
-- **Estado:** definido. Las solicitudes de ampliación se definen en el cambio 8, antes de aplicar.
-- **Tamaño:** mediano. Reorganiza la sección de timbrado en las dos apps. El modelo de datos actual ya vincula las cajas al timbrado, así que no hay migración de datos.
-
-### 8. Solicitud de timbrado y ampliación cargada por el contribuyente (por definir)
-
-- **Idea del usuario:**
-  - El contribuyente es quien maneja su Marangatu.
-  - Después de pedir el timbrado o la ampliación en Marangatu y de que la DNIT lo **apruebe**, el contribuyente **carga en la app una solicitud con los datos reales autorizados**.
-  - La solicitud **le llega al administrador** del estudio, que la revisa. Con eso crea el timbrado o la ampliación o, directamente, **aprueba** y queda **cargado de forma automática**.
-- **Primeras ideas para trabajar después:**
-  - **Formulario de la solicitud**, con los mismos campos que Marangatu → Datos del timbrado: número, fecha de inicio, establecimientos, cajas, tipos y primer número.
-  - **Comprobante:** se adjunta una captura o el PDF de la aprobación de la DNIT, por ejemplo el mensaje del buzón Marandu.
-  - **Revisión del estudio:** ve la solicitud junto con lo que ya tiene cargado, con las diferencias resaltadas, y la aprueba o la rechaza con motivo.
-  - **Al aprobar,** el timbrado o la ampliación queda cargado y activo automáticamente, con el registro de quién solicitó y quién aprobó.
-  - **Sin servidor,** la solicitud solo existe en el dispositivo. El circuito completo (empresa → estudio) necesita la base de datos.
-- **Estado:** idea central confirmada por el usuario.
-- **Propuesta de detalle:**
-  1. **Una sola bandeja "Solicitudes al estudio".** Reúne todo lo que el contribuyente pide al estudio:
-     - **timbrado nuevo** (alta o renovación);
-     - **ampliación** (caja, establecimiento o tipo);
-     - **baja del timbrado** (por ejemplo, cese de actividades);
-     - **cancelación de un documento** (cambio 11);
-     - **restablecimiento del PIN** (cambio 11; este se pide desde la pantalla de ingreso).
-  2. **Quién solicita:** el administrador de la empresa (o el modo un dispositivo).
-     - En Facturación → Gestión → ventana **Timbrado**: botones **Solicitar timbrado nuevo**, **Solicitar ampliación** y **Solicitar baja**.
-     - En el detalle de un documento: **Solicitar cancelación**.
-  3. **Formulario con los datos que autorizó la DNIT,** los mismos de Marangatu → Datos del timbrado:
-     - número de timbrado;
-     - fecha de inicio;
-     - establecimientos (código y dirección);
-     - cajas (código y nombre);
-     - tipos y primer número de cada caja.
-
-     En una ampliación solo se cargan las cajas o los tipos nuevos. Se muestra el aviso del recargo: "Cada caja adicional suma Gs 15.000 por mes" (cambio 9).
-  4. **Comprobante adjunto:** captura o PDF de la aprobación (buzón Marandu o Marangatu), hasta 2 MB.
-  5. **Estados de la solicitud:**
-     - **Enviada** → **Aprobada** o **Rechazada** (con motivo);
-     - mientras no se revise, el contribuyente la puede **anular**.
-  6. **Revisión del estudio** (Administración):
-     - alerta en **Inicio** y lista en la ficha de la empresa;
-     - el administrador general ve la solicitud **al lado de lo que está cargado**, con las diferencias resaltadas, y el comprobante;
-     - **aprueba o rechaza con motivo**.
-  7. **Al aprobar, se aplica automáticamente:**
-     - **timbrado nuevo:** queda cargado y **activo**; el anterior se da de baja por "Cambio de timbrado";
-     - **ampliación:** se agregan las cajas o los tipos al timbrado activo;
-     - **baja:** el timbrado queda dado de baja con el motivo pedido;
-     - **cancelación:** el documento queda cancelado.
-     - En todos los casos queda registrado quién pidió, quién aprobó y cuándo, en la Actividad de ambos.
-  8. **Aviso al contribuyente** del resultado (aprobada o rechazada con motivo), como la boleta.
-  9. **En la demo:** la solicitud viaja si Facturación y Administración están en el mismo dispositivo. Con la base de datos, llegará al estudio como notificación.
-- **Dudas:**
-  1. ¿Una sola bandeja para todas las solicitudes (propuesta), o solo para timbrados?
-  2. Si la solicitud tiene un error, ¿el estudio **solo aprueba o rechaza** (propuesta: el contribuyente corrige y reenvía, porque los datos de la DNIT son su responsabilidad), o puede **corregir** antes de aprobar?
-  3. ¿El comprobante adjunto es **obligatorio** para timbrado nuevo y ampliación? Propuesta: sí.
-  4. ¿El contribuyente puede **solicitar la baja** de su timbrado? Propuesta: sí, siempre como solicitud.
-
-### 9. Recargo por punto de expedición (caja) adicional
-
-- **Pedido:** habilitar un punto de expedición nuevo tiene un recargo en la tarifa. Por ahora, **Gs 15.000 por punto de expedición**.
-- **Propuesta:**
-  - Nuevo concepto en las tarifas: **"Caja adicional"**, Gs 15.000, con la misma lógica que los demás conceptos:
-    - editable en Más → Tarifas;
-    - con la casilla "Incluido";
-    - con precio propio o incluido por empresa;
-    - con descuentos aplicables.
-  - **El plan base incluye 1 caja.** Se cobra cada caja adicional **habilitada en el timbrado activo** (las dadas de baja no cuentan).
-  - **Cobro mensual**, como el usuario adicional. Aparece como línea del cargo del mes: "2 caja(s) adicional(es) × Gs 15.000".
-  - **Aviso al pedir una ampliación** (cambio 8): "Cada caja adicional suma Gs 15.000 por mes al servicio".
-  - Los meses cerrados no cambian (como el resto de los cargos).
-- **Dudas:**
-  1. ¿El plan base incluye **1 caja** y se cobra desde la segunda (propuesta), o se cobra cada caja?
-  2. ¿El recargo es **mensual** (propuesta) o un **cargo único** al habilitarla, como el alta?
-  3. ¿Se cuenta **por caja** (punto de expedición), también cuando está en otro establecimiento? Propuesta: sí, por caja.
-
 ### 10. Buenas prácticas tomadas de ECC (revisión del repositorio coronelstudio-ux/ECC)
 
 - **Pedido:** consultar el repositorio ECC para ver qué nos falta y qué podríamos aplicar, ahora en la demo o más adelante en la app final.
@@ -931,3 +771,167 @@ Esto amplía lo que ya existe ("funciones por usuario" y "cajas por usuario") y 
 
 - **Relación:** se aplica junto con el cambio 5 (lenguaje), pantalla por pantalla.
 - **Tamaño:** grande. Cambia la navegación de las tres apps, el inicio de cada rol y los permisos. Las funciones existentes se reubican; no se pierde ninguna.
+
+### 7. Timbrado unificado: establecimientos y cajas dentro del timbrado, y cuánto controla el contribuyente
+
+- **Pedido:**
+  - Unificar en una sola sección el timbrado, los establecimientos y las cajas (puntos de expedición). Las cajas siempre están vinculadas a un timbrado.
+  - Se pueden agregar, pero no eliminar. Se dan de baja cuando se da de baja el timbrado.
+  - Decidir cuánto control tiene el contribuyente: un cambio indebido puede provocar rechazos de SIFEN y de la DNIT en las facturas emitidas.
+
+- **Cómo está hoy:**
+  - **Secciones separadas.** En Facturación (Gestión) y en Administración hay tres: "Cajas y establecimientos", "Timbrados" e "Inutilización".
+  - **Cajas sueltas.** Se crean aparte y después hay que "ampliar" el timbrado para habilitarlas. Una caja o un establecimiento se puede **dar de baja por separado**, aunque su timbrado siga activo.
+  - **Control del administrador de la empresa.** Hoy puede, con PIN:
+    - cargar, activar, ampliar y dar de baja timbrados;
+    - crear cajas y establecimientos;
+    - inutilizar números.
+
+- **Riesgos de un cambio indebido** (rechazos de SIFEN):
+  - Un código de establecimiento o de caja que no coincide con Marangatu → el CDC y el número no corresponden a lo habilitado.
+  - Un tipo de documento marcado que no está habilitado → rechazo por tipo no autorizado.
+  - Un número de inicio equivocado → números repetidos o saltos sin inutilizar.
+  - Una fecha de inicio errónea → documentos emitidos antes de la vigencia.
+  - Una dirección del establecimiento distinta a la del RUC → datos del emisor inconsistentes.
+  - Dar de baja por error el timbrado activo → se corta la emisión.
+
+- **Propuesta:**
+  1. **Una sola sección "Timbrado"**, con esta estructura:
+     ```
+     Timbrado Nº 12345678 · Activo · desde 01/11/2026
+       Establecimiento 001 · Av. Principal 1234, Asunción
+         Caja 1 (001-001): Factura 0000014 · Nota de crédito 0000001 · …
+         Caja 2 (001-002): Factura 0000002
+       Establecimiento 002 · …
+       [Ampliar: agregar caja, establecimiento o tipo]   [Inutilizar números]   [Dar de baja]
+     Timbrados anteriores (dados de baja) ▸
+     ```
+     - Desaparece la sección "Cajas y establecimientos".
+     - Las cajas y los establecimientos se **cargan dentro del timbrado**: al cargarlo y al ampliarlo, con código, dirección y nombre de la caja.
+  2. **Reglas de las cajas y los establecimientos:**
+     - Se **agregan** al cargar o ampliar el timbrado. **No se eliminan ni se dan de baja por separado.**
+     - Al **dar de baja el timbrado**, sus cajas quedan dadas de baja con él.
+     - Al **cargar un timbrado nuevo**, se proponen las cajas del anterior (mismos códigos), para confirmar o ajustar antes de activar.
+     - El código y la dirección quedan fijos una vez activo el timbrado. Solo se puede cambiar el **nombre interno** de la caja ("Caja 1" → "Caja mostrador"), porque no va a SIFEN.
+     - La asignación de cajas a los usuarios se mantiene entre timbrados, porque usa el código (001-002).
+  3. **Doble control antes de activar.** La pantalla de activación muestra un resumen para comparar con Marangatu → Datos del timbrado:
+     - número de timbrado;
+     - fecha de inicio;
+     - establecimientos con su dirección;
+     - cajas;
+     - tipos y primer número de cada caja.
+
+     Se marca "Coincide con Marangatu" y se confirma con PIN.
+  4. **Cuánto controla cada uno.** Tres niveles posibles:
+
+| Acción | Opción A: todo el estudio (más seguro) | Opción B: mixto (propuesta) | Opción C: como hoy |
+|---|---|---|---|
+| Ver el timbrado, las cajas y los números | Empresa y estudio | Empresa y estudio | Empresa y estudio |
+| Cambiar el nombre interno de una caja | Empresa | Empresa | Empresa |
+| Asignar cajas a los usuarios | Empresa | Empresa | Empresa |
+| Cargar y activar un timbrado | Estudio | **Estudio** | Empresa |
+| Ampliar (agregar caja, establecimiento o tipo) | Estudio | **Empresa solicita, estudio aprueba** | Empresa |
+| Inutilizar números | Estudio | **Empresa, con PIN** | Empresa |
+| Dar de baja un timbrado | Estudio | **Estudio** | Empresa |
+
+     - **Propuesta: opción B.** El estudio, que conoce las reglas de la DNIT, es el único que carga, activa y da de baja. La empresa opera el día a día: nombres, cajas de sus usuarios e inutilización de un salto propio.
+     - Las ampliaciones las **solicita** la empresa desde la app (qué caja o qué tipo y desde qué número) y quedan como alerta en el inicio del estudio para aprobarlas.
+     - Sin servidor, la solicitud queda en el dispositivo, igual que la boleta. Con la base de datos llegará al estudio como notificación.
+  5. **Bloqueos de seguridad**, que ya existen en parte y se refuerzan:
+     - no se emite con una caja que no esté habilitada en el timbrado activo;
+     - no se emite fuera de la vigencia;
+     - un número de inicio menor que uno ya usado se rechaza;
+     - las fechas futuras y los tipos no habilitados se avisan antes de activar.
+  6. **Administración (estudio):** la misma sección unificada en la ficha de la empresa, con la bandeja de **solicitudes de ampliación** para aprobar o rechazar con motivo.
+  7. **Modo un dispositivo** (sin estudio): funciona como hoy, con todo el control y doble confirmación, porque no hay a quién derivar.
+
+- **Decidido (se aceptan las propuestas):**
+  1. Nivel de control **B (mixto)**:
+     - el estudio carga, activa y da de baja;
+     - la empresa cambia nombres de cajas, las asigna a usuarios e inutiliza con PIN;
+     - las ampliaciones se solicitan y las aprueba el estudio (ver cambio 8).
+  2. Al cargar un timbrado nuevo **se proponen las cajas del anterior** para confirmarlas.
+  3. La empresa **mantiene la inutilización**, con PIN.
+  4. El **modo un dispositivo** tiene todo el control, con doble confirmación.
+  5. **Nuevo:** el control de timbrados va en una **ventana desplegable separada del resto**, que resalte su importancia:
+     - en Gestión, una tarjeta propia arriba, con borde y título destacados: "Timbrado: datos autorizados por la DNIT";
+     - cerrada, muestra el resumen (número, estado, cajas, próximo número); al tocarla se despliega el detalle completo y las acciones.
+  6. **Nuevo:** una **alerta sencilla para el contribuyente** dentro de esa ventana, con este texto: "Estos datos deben coincidir con lo autorizado por la DNIT en Marangatu. Un cambio indebido puede causar el rechazo de las facturas."
+     - También se muestran alertas cortas cuando corresponde, por ejemplo "Timbrado sin cajas habilitadas", "Caja sin tipos habilitados" o "Solicitud de ampliación pendiente de aprobación".
+- **Estado:** definido. Las solicitudes de ampliación se definen en el cambio 8, antes de aplicar.
+- **Tamaño:** mediano. Reorganiza la sección de timbrado en las dos apps. El modelo de datos actual ya vincula las cajas al timbrado, así que no hay migración de datos.
+- **Estado:** aplicado el 30/11/2026.
+
+### 8. Solicitud de timbrado y ampliación cargada por el contribuyente (por definir)
+
+- **Idea del usuario:**
+  - El contribuyente es quien maneja su Marangatu.
+  - Después de pedir el timbrado o la ampliación en Marangatu y de que la DNIT lo **apruebe**, el contribuyente **carga en la app una solicitud con los datos reales autorizados**.
+  - La solicitud **le llega al administrador** del estudio, que la revisa. Con eso crea el timbrado o la ampliación o, directamente, **aprueba** y queda **cargado de forma automática**.
+- **Primeras ideas para trabajar después:**
+  - **Formulario de la solicitud**, con los mismos campos que Marangatu → Datos del timbrado: número, fecha de inicio, establecimientos, cajas, tipos y primer número.
+  - **Comprobante:** se adjunta una captura o el PDF de la aprobación de la DNIT, por ejemplo el mensaje del buzón Marandu.
+  - **Revisión del estudio:** ve la solicitud junto con lo que ya tiene cargado, con las diferencias resaltadas, y la aprueba o la rechaza con motivo.
+  - **Al aprobar,** el timbrado o la ampliación queda cargado y activo automáticamente, con el registro de quién solicitó y quién aprobó.
+  - **Sin servidor,** la solicitud solo existe en el dispositivo. El circuito completo (empresa → estudio) necesita la base de datos.
+- **Estado:** idea central confirmada por el usuario.
+- **Propuesta de detalle:**
+  1. **Una sola bandeja "Solicitudes al estudio".** Reúne todo lo que el contribuyente pide al estudio:
+     - **timbrado nuevo** (alta o renovación);
+     - **ampliación** (caja, establecimiento o tipo);
+     - **baja del timbrado** (por ejemplo, cese de actividades);
+     - **cancelación de un documento** (cambio 11);
+     - **restablecimiento del PIN** (cambio 11; este se pide desde la pantalla de ingreso).
+  2. **Quién solicita:** el administrador de la empresa (o el modo un dispositivo).
+     - En Facturación → Gestión → ventana **Timbrado**: botones **Solicitar timbrado nuevo**, **Solicitar ampliación** y **Solicitar baja**.
+     - En el detalle de un documento: **Solicitar cancelación**.
+  3. **Formulario con los datos que autorizó la DNIT,** los mismos de Marangatu → Datos del timbrado:
+     - número de timbrado;
+     - fecha de inicio;
+     - establecimientos (código y dirección);
+     - cajas (código y nombre);
+     - tipos y primer número de cada caja.
+
+     En una ampliación solo se cargan las cajas o los tipos nuevos. Se muestra el aviso del recargo: "Cada caja adicional suma Gs 15.000 por mes" (cambio 9).
+  4. **Comprobante adjunto:** captura o PDF de la aprobación (buzón Marandu o Marangatu), hasta 2 MB.
+  5. **Estados de la solicitud:**
+     - **Enviada** → **Aprobada** o **Rechazada** (con motivo);
+     - mientras no se revise, el contribuyente la puede **anular**.
+  6. **Revisión del estudio** (Administración):
+     - alerta en **Inicio** y lista en la ficha de la empresa;
+     - el administrador general ve la solicitud **al lado de lo que está cargado**, con las diferencias resaltadas, y el comprobante;
+     - **aprueba o rechaza con motivo**.
+  7. **Al aprobar, se aplica automáticamente:**
+     - **timbrado nuevo:** queda cargado y **activo**; el anterior se da de baja por "Cambio de timbrado";
+     - **ampliación:** se agregan las cajas o los tipos al timbrado activo;
+     - **baja:** el timbrado queda dado de baja con el motivo pedido;
+     - **cancelación:** el documento queda cancelado.
+     - En todos los casos queda registrado quién pidió, quién aprobó y cuándo, en la Actividad de ambos.
+  8. **Aviso al contribuyente** del resultado (aprobada o rechazada con motivo), como la boleta.
+  9. **En la demo:** la solicitud viaja si Facturación y Administración están en el mismo dispositivo. Con la base de datos, llegará al estudio como notificación.
+- **Dudas:**
+  1. ¿Una sola bandeja para todas las solicitudes (propuesta), o solo para timbrados?
+  2. Si la solicitud tiene un error, ¿el estudio **solo aprueba o rechaza** (propuesta: el contribuyente corrige y reenvía, porque los datos de la DNIT son su responsabilidad), o puede **corregir** antes de aprobar?
+  3. ¿El comprobante adjunto es **obligatorio** para timbrado nuevo y ampliación? Propuesta: sí.
+  4. ¿El contribuyente puede **solicitar la baja** de su timbrado? Propuesta: sí, siempre como solicitud.
+- **Estado:** aplicado el 30/11/2026 (solicitudes de timbrado nuevo, ampliación, baja y cancelación; la del PIN va con el cambio 11).
+
+### 9. Recargo por punto de expedición (caja) adicional
+
+- **Pedido:** habilitar un punto de expedición nuevo tiene un recargo en la tarifa. Por ahora, **Gs 15.000 por punto de expedición**.
+- **Propuesta:**
+  - Nuevo concepto en las tarifas: **"Caja adicional"**, Gs 15.000, con la misma lógica que los demás conceptos:
+    - editable en Más → Tarifas;
+    - con la casilla "Incluido";
+    - con precio propio o incluido por empresa;
+    - con descuentos aplicables.
+  - **El plan base incluye 1 caja.** Se cobra cada caja adicional **habilitada en el timbrado activo** (las dadas de baja no cuentan).
+  - **Cobro mensual**, como el usuario adicional. Aparece como línea del cargo del mes: "2 caja(s) adicional(es) × Gs 15.000".
+  - **Aviso al pedir una ampliación** (cambio 8): "Cada caja adicional suma Gs 15.000 por mes al servicio".
+  - Los meses cerrados no cambian (como el resto de los cargos).
+- **Dudas:**
+  1. ¿El plan base incluye **1 caja** y se cobra desde la segunda (propuesta), o se cobra cada caja?
+  2. ¿El recargo es **mensual** (propuesta) o un **cargo único** al habilitarla, como el alta?
+  3. ¿Se cuenta **por caja** (punto de expedición), también cuando está en otro establecimiento? Propuesta: sí, por caja.
+- **Estado:** aplicado el 30/11/2026. Decidido: el plan incluye 1 caja; Gs 15.000 por mes por cada caja adicional del timbrado activo, en cualquier establecimiento.
+

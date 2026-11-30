@@ -155,6 +155,22 @@ Emitir un documento sigue el flujo de una transferencia bancaria, tomando como m
 - **Inutilización:** se elige timbrado, caja y tipo.
 - **Datos anteriores:** el establecimiento y el punto que tenía cada empresa pasan a ser su primera caja ("Caja 1"), y la numeración sigue donde iba.
 
+## Panel del timbrado y solicitudes al estudio
+
+- **Panel desplegable destacado**, "Timbrado: datos autorizados por la DNIT":
+  - en Facturación → Gestión y en la ficha de la empresa (Administración);
+  - cerrado muestra el resumen; abierto muestra el timbrado activo → establecimientos → cajas → tipos y próximos números, con alertas sencillas y el aviso: "Estos datos deben coincidir con lo autorizado por la DNIT en Marangatu…".
+- **Las cajas y los establecimientos van dentro del timbrado:** se agregan al cargar o ampliar, no se eliminan ni se dan de baja por separado, y se dan de baja con el timbrado. Solo se puede cambiar el nombre interno de una caja.
+- **Quién hace qué:**
+  - el **estudio** carga, activa, amplía y da de baja;
+  - la **empresa** renombra cajas, las asigna a sus usuarios, inutiliza con PIN y **solicita** al estudio;
+  - el **modo un dispositivo** gestiona todo, con doble confirmación.
+- **Solicitudes al estudio** (timbrado nuevo, ampliación, baja, cancelación de un documento):
+  - la empresa carga los datos que autorizó la DNIT y adjunta el comprobante (obligatorio para timbrado y ampliación);
+  - el estudio las ve en su Inicio, las compara con lo cargado y **aprueba** (con PIN; se aplica sola) o **rechaza con motivo**;
+  - la empresa ve la respuesta en su Inicio y en el panel.
+- **Recargo por caja:** el plan incluye 1 caja; cada caja adicional del timbrado activo suma **Gs 15.000 por mes** (concepto "Caja adicional" en Tarifas).
+
 ## Mi perfil
 
 - En las tres apps, arriba de todo en **Ajustes**, una tarjeta con el ícono, el nombre y el rol abre **Mi perfil**.

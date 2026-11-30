@@ -26,7 +26,7 @@ const { chromium } = require('playwright'); const S = process.argv[2]; const BAS
  console.log('cliente guardado:', await f.evaluate(() => { const c = FE.T.storeFor(FE.T.listEmpresas()[0].id).get('clients', []).find(x => x.ruc === '4567890-1'); return c && [c.address, c.phone]; }));
  // Admin: estudio = empresa de ejemplo; cliente nuevo; facturar el servicio
  const a = await ctx.newPage(); watch(a); await a.goto(BASE + '/admin/');
- await a.fill('#fmName', 'Admin Prueba'); await a.fill('#fmPin', '1111'); await a.fill('#fmPin2', '1111'); await a.click('#fmOk');
+ await a.fill('#fmName', 'Admin Prueba'); await a.fill('#fmPin', '1111'); await a.fill('#fmPin2', '1111'); await a.click('#fmOk'); await a.waitForSelector('.lock', { state: 'detached', timeout: 10000 });
  await a.waitForTimeout(600); console.log('lock admin:', await a.$$eval('.lock', x => x.map(e => e.textContent.replace(/\s+/g,' ').trim().slice(0,90))), (await a.textContent('#toast')).trim());
  await a.click('.tab[data-go=empresas]'); await a.click('[data-newemp]'); await a.fill('#aName', 'Cliente Uno SRL'); await a.fill('#aRuc', '3210987-3'); await a.click('[data-altanext]'); await a.click('[data-altaexit]');
  await a.click('.tab[data-go=ajustes]'); await a.click('[data-tarifas]'); await a.selectOption('#tfEst', { label: 'Juan Carlos Pérez Gómez' }).catch(async () => { const o = await a.$$eval('#tfEst option', x => x.map(e => e.textContent)); console.log('opciones', o); }); await a.click('.sheet [data-ok]');
