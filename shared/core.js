@@ -96,15 +96,13 @@
     if (dv11(parsed.base) !== parsed.dv) return { mode: "con", valid: false, label: "", why: "El dígito verificador no corresponde a ese RUC." };
     const info = registry[parsed.full];
     if (!info) {
-      // Padrón de la DNIT (shared/padron.js): si ya se consultó este RUC, aporta la razón social y el estado
+      // Padrón de la DNIT (shared/padron.js): si ya se consultó este RUC, aporta la razón social
       const pd = global.FE && global.FE.padron && global.FE.padron.cached(parsed.full);
       if (pd && pd.encontrado) {
-        return { mode: "con", valid: true, operation: "B2B", label: pd.vigente ? "Contribuyente" : "Contribuyente · " + pd.estado, name: pd.razonSocial, estado: pd.estado,
-          warn: pd.vigente ? "" : "Según la DNIT, este RUC figura " + pd.estado + ". Un documento a un RUC que no está activo puede ser rechazado.",
-          why: pd.vigente ? "Contribuyente con RUC (padrón de la DNIT)." : "RUC " + pd.estado + " en la DNIT." };
+        return { mode: "con", valid: true, operation: "B2B", label: "Contribuyente", name: pd.razonSocial, why: "Contribuyente con RUC (padrón de la DNIT)." };
       }
       if (pd) {
-        return { mode: "con", valid: true, operation: "B2B", label: "Contribuyente", name: "", estado: "",
+        return { mode: "con", valid: true, operation: "B2B", label: "Contribuyente", name: "",
           warn: "Este RUC no figura en el padrón de la DNIT" + (pd.actualizado ? " (al " + pd.actualizado + ")" : "") + ". Conviene revisar que esté bien escrito.",
           why: "RUC válido. No figura en el padrón de la DNIT." };
       }

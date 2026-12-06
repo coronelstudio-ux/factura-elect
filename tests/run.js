@@ -542,7 +542,7 @@ testPad("padrón: consulta un RUC, manda la clave en el cuerpo (no en la URL) y 
   await FE.padron.consultar("2345678-" + FE.dv11("2345678")); assert.strictEqual(calls.length, 1, "la misma consulta no se repite");
   assert.strictEqual(FE.padron.cached("2345678-" + FE.dv11("2345678")).estado, "ACTIVO");
 });
-testPad("padrón: classify toma el nombre y avisa si el RUC está cancelado o no figura", async () => {
+testPad("padrón: classify toma el nombre y avisa si el RUC no figura (el estado no se muestra)", async () => {
   FE.padron.setConfig(URL_PAD, CLAVE_PAD); servicioPadron(respPadron);
   assert.strictEqual(FE.classify({ mode: "con", ruc: "2345678-" + FE.dv11("2345678") }, 0).name, "", "antes de consultar: como hoy");
   await FE.padron.consultar("2345678-" + FE.dv11("2345678"));
@@ -550,7 +550,7 @@ testPad("padrón: classify toma el nombre y avisa si el RUC está cancelado o no
   assert.strictEqual(c.name, "EJEMPLO UNO, JUAN"); assert.strictEqual(c.valid, true); assert.ok(!c.warn);
   await FE.padron.consultar("80098760-" + FE.dv11("80098760"));
   c = FE.classify({ mode: "con", ruc: "80098760-" + FE.dv11("80098760") }, 0);
-  assert.strictEqual(c.name, "EMPRESA EJEMPLO S.A."); assert.strictEqual(c.valid, true, "advierte, no bloquea"); assert.match(c.warn, /CANCELADO/);
+  assert.strictEqual(c.name, "EMPRESA EJEMPLO S.A."); assert.strictEqual(c.valid, true); assert.ok(!c.warn, "el estado del RUC no genera aviso"); assert.strictEqual(c.label, "Contribuyente");
   await FE.padron.consultar("1234567-" + FE.dv11("1234567"));
   c = FE.classify({ mode: "con", ruc: "1234567-" + FE.dv11("1234567") }, 0);
   assert.strictEqual(c.name, ""); assert.match(c.warn, /no figura/);
@@ -572,11 +572,22 @@ testPad("padrón: ensure consulta una vez y avisa al terminar; avisos y comparac
   await new Promise(ok => { FE.padron.ensure("2345678-" + FE.dv11("2345678"), ok); FE.padron.ensure("2345678-" + FE.dv11("2345678"), () => {}); });
   assert.strictEqual(calls.length, 1);
   assert.deepStrictEqual(FE.padron.avisos(FE.padron.cached("2345678-" + FE.dv11("2345678"))), []);
-  assert.match(FE.padron.avisos({ encontrado: true, vigente: false, estado: "BLOQUEADO", dvCoincide: true })[0].texto, /BLOQUEADO/);
+  assert.deepStrictEqual(FE.padron.avisos({ encontrado: true, vigente: false, estado: "BLOQUEADO", dvCoincide: true }), [], "el estado no se avisa");
+  assert.strictEqual(FE.padron.textoEstado({ encontrado: true, razonSocial: "EJEMPLO", estado: "CANCELADO" }), "EJEMPLO");
   assert.strictEqual(FE.padron.avisos({ encontrado: true, vigente: true, dv: "1", dvCoincide: false })[0].nivel, "bad");
   assert.strictEqual(FE.padron.mismo("Ejemplo Uno, Juan", "EJEMPLO  UNO JUAN"), true);
   assert.strictEqual(FE.padron.mismo("Ejemplo Uno", "Ejemplo Dos"), false);
   assert.strictEqual(FE.padron.mismo("PEÑA ÁLVAREZ S.A.", "pena alvarez sa"), true);
+});
+testPad("padrón: un RUC buscado sin DV queda con su RUC completo y no figura si no existe", async () => {
+  FE.padron.setConfig(URL_PAD, CLAVE_PAD); FE.padron.quitar(); FE.padron.setConfig(URL_PAD, CLAVE_PAD);
+  const calls = servicioPadron(respPadron);
+  const r = await FE.padron.consultar("2345678");
+  assert.strictEqual(r.encontrado, true); assert.strictEqual(r.dv, String(FE.dv11("2345678")));
+  assert.strictEqual(calls[0].body.datos.dv, "", "sin DV se consulta solo por la base");
+  assert.strictEqual(FE.padron.cached("2345678-" + FE.dv11("2345678")).razonSocial, "EJEMPLO UNO, JUAN", "queda también con su RUC completo");
+  assert.strictEqual(FE.classify({ mode: "con", ruc: "2345678-" + FE.dv11("2345678") }, 0).name, "EJEMPLO UNO, JUAN");
+  const n = await FE.padron.consultar("1234567"); assert.strictEqual(n.encontrado, false);
 });
 testPad("padrón: el configurador no deja la clave en el HTML", () => {
   FE.padron.setConfig(URL_PAD, CLAVE_PAD);

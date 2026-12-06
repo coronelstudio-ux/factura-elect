@@ -407,12 +407,29 @@
     render();
     if (id) { const el = document.getElementById(id); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (_) {} } }
   }
+  // Busca el RUC escrito en el padrón de la DNIT (con o sin DV). Se dispara al tocar Buscar, con Enter o al salir del campo.
+  function buscarRucDnit() {
+    if (state.screen !== "new" || !FE.padron.configured()) return;
+    const qv = state.wq || "", pq = FE.padron.parse(qv);
+    if (!pq || !/^\d{4,8}(-\d)?$/.test(qv.replace(/[\s.]/g, "")) || FE.padron.cached(pq.full) || state.wbusy === pq.full) return;
+    state.wbusy = pq.full; render();
+    FE.padron.consultar(pq.full).catch(() => { toast("No se pudo consultar la DNIT"); }).finally(() => { state.wbusy = ""; padronListo(); });
+  }
   // Cliente: como elegir el destino de una transferencia (buscar, contactos frecuentes u otros datos)
   function flowCliente(d) {
     const t = calcItems(d.items, d.currency), r = classify(d, pygOf(d, t)), hasSel = r.valid && (d.mode !== "con" || d.ruc);
     const qv = state.wq || "", list = clients.filter(c => FE.matches(qv, c.name, c.ruc, c.doc)).slice(0, qv ? 12 : 8);
-    const p = FE.parseRuc(qv), typedRuc = p && FE.dv11(p.base) === p.dv && !clients.some(c => c.ruc === p.full) ? p.full : "";
-    if (typedRuc) FE.padron.ensure(typedRuc, padronListo);
+    const p = FE.parseRuc(qv), pq = FE.padron.parse(qv), conPadron = FE.padron.configured();
+    // Sin guion y con el padrón activo, un número de hasta 8 dígitos se toma como base del RUC (el DV lo completa el padrón)
+    const comoBase = conPadron && !!pq && pq.dv == null;
+    let typedRuc = !comoBase && p && FE.dv11(p.base) === p.dv && !clients.some(c => c.ruc === p.full) ? p.full : "", noFigura = false;
+    const rucLike = !!pq && /^\d{4,8}(-\d)?$/.test(qv.replace(/[\s.]/g, ""));
+    if (comoBase) {   // RUC escrito sin DV: el padrón lo completa al buscar
+      const c = FE.padron.cached(pq.base);
+      if (c && c.encontrado && c.dv) { const full = pq.base + "-" + c.dv; if (!clients.some(x => x.ruc === full)) typedRuc = full; }
+      else if (c && !c.encontrado) noFigura = true;
+    }
+    const buscando = !!pq && state.wbusy === pq.full, puedeBuscar = rucLike && conPadron && !buscando && !FE.padron.cached(pq.full);
     const reg = typedRuc ? FE.classify({ mode: "con", ruc: typedRuc }, 0) : null;
     const contact = (c, i) => `<button class="contact" data-wclient="${esc(c.id)}"><span class="avatar">${esc(initials(c.name || c.ruc))}</span>
       <span class="ct"><b>${esc(c.name || "Sin nombre")}</b><span>${c.mode === "con" ? "RUC " : ""}${esc(FE.receiverIdText(c))}</span></span><span class="go">›</span></button>`;
@@ -422,9 +439,12 @@
         <button class="link" data-wchange>Cambiar</button></div>` : ""}
       ${!hasSel || state.wmanual ? `
         <input id="wSearch" data-kb="search" type="search" class="flow-search" aria-label="Buscá por nombre, RUC o documento" placeholder="Buscá por nombre, RUC o documento" value="${esc(qv)}">
-        ${typedRuc ? `<button class="contact" data-wruc="${esc(typedRuc)}"><span class="avatar plus">+</span><span class="ct"><b>${esc(reg && reg.name || "Usar este RUC")}</b><span>RUC ${esc(typedRuc)}${reg && reg.warn ? " · " + esc(reg.estado || "no figura en la DNIT") : ""}</span></span><span class="go">›</span></button>` : ""}
+        ${puedeBuscar ? `<button class="btn soft" data-wbuscar style="margin:8px 0">Buscar en la DNIT</button>` : ""}
+        ${buscando ? `<div class="muted small" role="status" style="margin:8px 2px">Consultando la DNIT…</div>` : ""}
+        ${noFigura ? `<div class="notice warn" role="status" style="margin:8px 0">Este RUC no figura en el padrón de la DNIT. Conviene revisar que esté bien escrito.</div>` : ""}
+        ${typedRuc ? `<button class="contact" data-wruc="${esc(typedRuc)}"><span class="avatar plus">+</span><span class="ct"><b>${esc(reg && reg.name || "Usar este RUC")}</b><span>RUC ${esc(typedRuc)}${reg && reg.warn ? " · no figura en la DNIT" : ""}</span></span><span class="go">›</span></button>` : ""}
         ${list.length ? `<div class="flow-label">${qv ? "Resultados" : "Frecuentes"}</div><div class="contacts">${list.map(contact).join("")}</div>`
-          : qv && !typedRuc ? `<div class="muted small" style="margin:10px 2px">Ningún cliente frecuente coincide.${/^\d/.test(qv) ? " Si es un RUC, escribilo con su dígito verificador." : ""}</div>` : ""}
+          : qv && !typedRuc && !noFigura && !buscando ? `<div class="muted small" style="margin:10px 2px">Ningún cliente frecuente coincide.${/^\d/.test(qv) ? (conPadron ? " Si es un RUC, tocá «Buscar en la DNIT» o escribilo con su dígito verificador." : " Si es un RUC, escribilo con su dígito verificador.") : ""}</div>` : ""}
         <div class="flow-label">Otras opciones</div>
         <div class="opt-grid">
           <button class="opt" data-wmode="con"><b>Cargar RUC</b><span>Contribuyente</span></button>
@@ -1338,6 +1358,7 @@
     const t = e.target.closest("button, [data-open], [data-openped], [data-boleta]");
     if (!t) return;
     const ds = t.dataset;
+    if (ds.wbuscar !== undefined) { buscarRucDnit(); return; }
     if (ds.go) { go(ds.go); return; }
     if (ds.boleta) { boletaSheet(ds.boleta); return; }
     if (ds.pedpdf) { const p = inbox.find(x => x.id === ds.pedpdf); if (p && window.NotaPedidoPdf) { FE.downloadBlob(NotaPedidoPdf.build(p).output("blob"), NotaPedidoPdf.fileName(p)); toast("PDF descargado"); } return; }
@@ -1500,6 +1521,12 @@
     if (ds.backup !== undefined) { FE.exportBackup(store, "facturador"); return; }
   });
 
+  screenEl.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "wSearch") { e.preventDefault(); buscarRucDnit(); } });
+  // Al salir del campo: se espera un instante porque render() reemplaza el campo y lo vuelve a enfocar en cada tecla
+  screenEl.addEventListener("focusout", e => {
+    if (e.target.id !== "wSearch") return;
+    setTimeout(() => { const a = document.activeElement; if (!a || a.id !== "wSearch") buscarRucDnit(); }, 0);
+  });
   screenEl.addEventListener("input", e => {
     if (e.target.id === "wSearch") {
       state.wq = e.target.value; const pos = e.target.selectionStart;
