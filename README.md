@@ -48,6 +48,7 @@ admin/                  App del estudio (index.html, app.js, manifest, sw.js, ic
 facturador/             App del principal (index.html, app.js, kude-pdf.js, xml-preview.js, manifest, sw.js, icons/)
 pedidos/                App del vendedor: notas de pedido (index.html, app.js, manifest, sw.js, icons/)
 shared/core.js          Cálculo de IVA, RUC (módulo 11), receptor, CDC, QR, cámara, compartir, respaldo
+shared/padron.js        Consulta de RUC contra el padrón de la DNIT (razón social y estado)
 shared/tenant.js        Multiempresa: empresas, usuarios y roles, auditoría, timbrados, alertas, catálogo, firma
 shared/nota-pedido-pdf.js  PDF de la nota de pedido (sin datos fiscales)
 shared/styles.css       Estilos comunes (del facturador original)
@@ -177,6 +178,14 @@ Emitir un documento sigue el flujo de una transferencia bancaria, tomando como m
 - El RUC queda **recordado** en el celular: las próximas veces se abre directo el ingreso de esa empresa (usuario y PIN, o PIN del dispositivo).
 - **Cambiar empresa:** desde la pantalla de ingreso, el PIN del dispositivo o Mi perfil. Las **empresas recientes** aparecen como accesos rápidos y se pueden quitar.
 - En la demo, solo se encuentran las empresas registradas en el mismo dispositivo; con la base de datos, la búsqueda será en el servidor.
+
+## Padrón de RUC de la DNIT
+
+- Al escribir un RUC válido, la app trae la **razón social y el estado** (ACTIVO, CANCELADO, SUSPENSION TEMPORAL, BLOQUEADO) del padrón público de la DNIT, para que los datos coincidan con los de Marangatu.
+- **Dónde se usa:** alta de empresa (Admin), cliente por RUC al emitir y revisión previa a emitir (Facturación). Propone, no pisa lo escrito; avisa, no bloquea.
+- **Cómo se activa (una vez por dispositivo):** Admin → Más → *Padrón de RUC de la DNIT* (admin maestro) o Facturación → Gestión (administrador). Se pega la **URL** del servicio y la **clave** que da el estudio, se toca *Guardar* y *Probar*. La clave no está en el código ni en el repositorio.
+- **Servicio:** `apps-script/padron-ruc.gs` del repositorio `sistema-contribuyentes` (contrato en `docs/contratos/padron-ruc.md` de ese repositorio). Vive en el Drive del estudio y se actualiza solo cada día. No permite buscar por nombre ni listar.
+- Solo viaja el RUC que se escribe. Los nombres quedan en memoria mientras la app está abierta. Sin configurar o sin conexión, todo sigue como antes (carga manual).
 
 ## Privacidad: el estudio no entra a la Facturación del cliente
 

@@ -5,21 +5,7 @@ Formato: lo que pidió el usuario, la propuesta y las dudas abiertas.
 
 ## Pendientes
 
-### 13. Razón social y estado del RUC desde el padrón de la DNIT
-
-- **Pedido del usuario (2026-12-06):** que al cargar un RUC se completen solos el nombre y los datos útiles, con el mismo servicio que usa el sistema del estudio, con una o varias claves según convenga.
-- **Fuente:** servicio `padron-ruc.gs` del repositorio `coronelstudio-ux/sistema-contribuyentes` (contrato: `docs/contratos/padron-ruc.md`). Consulta el padrón público de la DNIT guardado en el Drive del estudio, se actualiza solo cada día y devuelve razón social, DV y estado (`ACTIVO`, `CANCELADO`, `SUSPENSION TEMPORAL`, `BLOQUEADO`).
-- **Propuesta:**
-  1. Copiar `extension/modulos/padron.js` del sistema del estudio a `shared/` (necesita el módulo 11 que ya tiene `shared/core.js`; se adapta `require('./ruc')` a esa función) y usarlo donde se pide un RUC: alta de empresa (admin), clientes del facturador y primer ingreso por RUC.
-  2. **Una clave propia de Facturación** (`crearClave('facturacion', límite)`), distinta de la de la extensión: se revoca sola y tiene su límite diario. Se carga en Ajustes del estudio, **no** en el repositorio.
-  3. Mostrar la razón social **para confirmar** (no pisa lo escrito) y avisos si el DV no coincide o el estado no es `ACTIVO` (una factura a un RUC cancelado o bloqueado debe advertirse antes de emitir).
-  4. Política de contenido: agregar `https://script.google.com` y `https://script.googleusercontent.com` a `connect-src` en los cuatro `index.html` (recalcular hashes si cambia algún script en línea).
-  5. Sin conexión o con el servicio caído: se sigue como hoy, con carga manual.
-- **Dudas abiertas:**
-  1. La app es pública y sin servidor: la clave quedaría visible para quien use el dispositivo. Opciones: clave por empresa cargada por el estudio, o esperar a la base de datos y consultar desde el servidor. Recomendado: clave propia de Facturación con límite bajo hasta tener servidor.
-  2. Para el primer ingreso por RUC (cambio 12) la consulta revelaría qué RUC existen en el padrón, no en el sistema: no afecta la regla de mensaje genérico (el padrón es público).
-- **Estado:** anotado; no se programó. Se aplica con «apliquemos los cambios previstos».
-
+(Ninguno por ahora.)
 
 ## Previstos para más adelante
 
@@ -976,3 +962,24 @@ Movida a "Previstos para más adelante" (decisión del usuario).
   3. Se muestra el **nombre de la empresa para confirmar** antes del ingreso.
   4. **Notas de pedido** espera a la base de datos para pedir el RUC.
 - **Estado:** aplicado el 30/11/2026.
+
+### 13. Razón social y estado del RUC desde el padrón de la DNIT
+
+- **Pedido del usuario (06/12/2026):** que al cargar un RUC se completen solos el nombre y los datos útiles, con el mismo servicio que usa el sistema del estudio (`apps-script/padron-ruc.gs` del repositorio `sistema-contribuyentes`), con una o varias claves según convenga.
+- **Fuente:** el padrón público de la DNIT (≈ 2 millones de RUC) guardado en el Drive del estudio y consultado por un servicio propio que se actualiza solo cada día. Devuelve razón social, DV y estado (`ACTIVO`, `CANCELADO`, `SUSPENSION TEMPORAL`, `BLOQUEADO`). No hay búsqueda por nombre ni listado: se consulta un RUC por vez.
+- **Decidido:**
+  1. **Clave propia de Facturación** (`crearClave('facturacion', límite)`), distinta de la de la extensión del estudio, con tope diario bajo. **No va en el código ni en el repositorio:** se carga en cada dispositivo que el estudio quiera habilitar (Admin → Más, o Facturación → Gestión). Si se filtra, se revoca sin afectar a las demás.
+  2. Solo viaja el RUC que se escribe, en el cuerpo del pedido (nunca en la URL). Los resultados quedan **en memoria** mientras la app está abierta: no se guardan nombres en el dispositivo.
+  3. **Propone, no pisa:** en el alta de empresa se completa la razón social si está vacía; si está escrita y difiere de la de la DNIT, se avisa («tiene que ser igual a la de Marangatu») y se ofrece usar la de la DNIT.
+  4. **Advierte, no bloquea:** un RUC `CANCELADO`, `BLOQUEADO` o en `SUSPENSION TEMPORAL`, o que no figura en el padrón, se avisa al elegir el cliente y en la revisión previa a emitir.
+  5. **Ingreso por RUC (cambio 12) y Pedidos no cambian:** el mensaje genérico de ingreso es a propósito y no depende del padrón.
+  6. Sin conexión, sin configurar o con el servicio caído: la app sigue como siempre, con carga manual.
+- **Aplicado:**
+  - `shared/padron.js`: cliente (consulta, memoria, configuración por dispositivo, avisos). `FE.classify` toma el nombre y el estado del padrón cuando ya se consultó el RUC.
+  - Facturador: al escribir un RUC válido en el paso Cliente aparece el nombre y, si corresponde, el estado; aviso en la revisión; configuración en Gestión.
+  - Admin: alta de empresa con la razón social de la DNIT; configuración en Más (admin maestro).
+  - Política de contenido: se permite `https://script.google.com` y `https://script.googleusercontent.com` en `connect-src` de **Admin y Facturador** (Pedidos y la página de entrada no lo necesitan y quedan igual).
+  - Caché del service worker: `admin-v9a` y `facturador-v15a`.
+  - Pruebas: 6 unitarias y la de navegador `padron` (servicio simulado con datos ficticios).
+- **Para tener en cuenta:** la clave queda guardada en el dispositivo (localStorage) como el resto de los datos de la demo; con la base de datos la consulta pasará al servidor y la clave dejará de estar en el dispositivo.
+- **Estado:** aplicado el 06/12/2026.

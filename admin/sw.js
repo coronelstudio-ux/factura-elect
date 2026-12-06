@@ -1,7 +1,7 @@
 // Guarda la app para usarla sin internet. Primero intenta la red (para recibir actualizaciones) y si no hay, usa la copia.
-const CACHE = "admin-v8a";
+const CACHE = "admin-v9a";
 const ASSETS = ["./", "./index.html", "./app.js", "./manifest.webmanifest", "./icons/icon.svg", "./icons/icon-192.png", "./icons/icon-512.png",
-  "../shared/core.js", "../shared/tenant.js", "../facturador/xml-preview.js", "../shared/styles.css", "../vendor/lz-string.min.js", "../vendor/qrcode.js"];
+  "../shared/core.js", "../shared/padron.js", "../shared/tenant.js", "../facturador/xml-preview.js", "../shared/styles.css", "../vendor/lz-string.min.js", "../vendor/qrcode.js"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k.startsWith("admin-")).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {

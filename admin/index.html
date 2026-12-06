@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-FS7IJStcYBBk9m9h5xw6dU63AZsGOplRJjR7s1WHw4E='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-FS7IJStcYBBk9m9h5xw6dU63AZsGOplRJjR7s1WHw4E='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#5B3FB5">
@@ -44,6 +44,7 @@
 <script src="../vendor/lz-string.min.js"></script>
 <script src="../vendor/qrcode.js"></script>
 <script src="../shared/core.js"></script>
+<script src="../shared/padron.js"></script>
 <script src="../shared/tenant.js"></script>
 <script src="../facturador/xml-preview.js"></script>
 <script src="app.js"></script>
