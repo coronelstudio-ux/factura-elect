@@ -13,6 +13,7 @@ global.localStorage = { getItem: k => mem.has(k) ? mem.get(k) : null, setItem: (
   key: i => Array.from(mem.keys())[i] || null, get length() { return mem.size; } };
 require(path.join(__dirname, "..", "shared", "core.js"));
 require(path.join(__dirname, "..", "shared", "tenant.js"));
+require(path.join(__dirname, "..", "shared", "padron.js"));
 const FE = global.FE;
 const T = FE.T;
 
@@ -505,6 +506,82 @@ test("PIN temporal: se genera al aprobar, vence a las 24 h y obliga a cambiarlo"
 test("Facturación de un cliente: el estudio no figura entre quienes ingresan", () => {
   const roles = ["admincliente", "facturador"];
   assert.ok(!roles.includes("maestro") && !roles.includes("operador"));
+});
+
+// ---------- Padrón de RUC de la DNIT (shared/padron.js) ----------
+// Servicio simulado con datos ficticios: nada sale a la red.
+// Estas pruebas comparten estado (configuración y consultas recordadas): se corren una tras otra.
+let colaPad = Promise.resolve();
+function testPad(name, fn) { const run = colaPad.then(fn); colaPad = run.catch(() => {}); test(name, () => run); }
+const URL_PAD = "https://script.google.com/macros/s/AKfyEjemplo123/exec", CLAVE_PAD = "k".repeat(40);
+function servicioPadron(fn) {
+  const llamadas = [];
+  global.fetch = async (url, o) => { const body = JSON.parse(o.body); llamadas.push({ url, body }); const r = fn(body); return { text: async () => typeof r === "string" ? r : JSON.stringify(r) }; };
+  return llamadas;
+}
+const respPadron = b => {
+  if (b.op === "ping") return { ok: true, version: "1.0", actualizado: "2026-12-02", total: 2036402, listo: true };
+  const m = { "2345678": { encontrado: true, dv: String(FE.dv11("2345678")), razonSocial: "EJEMPLO UNO, JUAN", estado: "ACTIVO", vigente: true, dvCoincide: true },
+    "80098760": { encontrado: true, dv: String(FE.dv11("80098760")), razonSocial: "EMPRESA EJEMPLO S.A.", estado: "CANCELADO", vigente: false, dvCoincide: true } };
+  return Object.assign({ ok: true, actualizado: "2026-12-02" }, m[b.datos.ruc] || { encontrado: false });
+};
+testPad("padrón: sin configurar no consulta; la URL y la clave se validan", () => {
+  FE.padron.quitar();
+  assert.strictEqual(FE.padron.configured(), false);
+  assert.throws(() => FE.padron.setConfig("http://x", CLAVE_PAD), /URL/);
+  assert.throws(() => FE.padron.setConfig(URL_PAD, "corta"), /clave/);
+  FE.padron.setConfig(URL_PAD, CLAVE_PAD);
+  assert.strictEqual(FE.padron.configured(), true);
+});
+testPad("padrón: consulta un RUC, manda la clave en el cuerpo (no en la URL) y recuerda el resultado", async () => {
+  FE.padron.setConfig(URL_PAD, CLAVE_PAD);
+  const calls = servicioPadron(respPadron);
+  const r = await FE.padron.consultar("2345678-" + FE.dv11("2345678"));
+  assert.strictEqual(r.razonSocial, "EJEMPLO UNO, JUAN"); assert.strictEqual(r.vigente, true);
+  assert.strictEqual(calls[0].body.clave, CLAVE_PAD); assert.ok(!calls[0].url.includes(CLAVE_PAD)); assert.strictEqual(calls[0].body.op, "consultar");
+  await FE.padron.consultar("2345678-" + FE.dv11("2345678")); assert.strictEqual(calls.length, 1, "la misma consulta no se repite");
+  assert.strictEqual(FE.padron.cached("2345678-" + FE.dv11("2345678")).estado, "ACTIVO");
+});
+testPad("padrón: classify toma el nombre y avisa si el RUC está cancelado o no figura", async () => {
+  FE.padron.setConfig(URL_PAD, CLAVE_PAD); servicioPadron(respPadron);
+  assert.strictEqual(FE.classify({ mode: "con", ruc: "2345678-" + FE.dv11("2345678") }, 0).name, "", "antes de consultar: como hoy");
+  await FE.padron.consultar("2345678-" + FE.dv11("2345678"));
+  let c = FE.classify({ mode: "con", ruc: "2345678-" + FE.dv11("2345678") }, 0);
+  assert.strictEqual(c.name, "EJEMPLO UNO, JUAN"); assert.strictEqual(c.valid, true); assert.ok(!c.warn);
+  await FE.padron.consultar("80098760-" + FE.dv11("80098760"));
+  c = FE.classify({ mode: "con", ruc: "80098760-" + FE.dv11("80098760") }, 0);
+  assert.strictEqual(c.name, "EMPRESA EJEMPLO S.A."); assert.strictEqual(c.valid, true, "advierte, no bloquea"); assert.match(c.warn, /CANCELADO/);
+  await FE.padron.consultar("1234567-" + FE.dv11("1234567"));
+  c = FE.classify({ mode: "con", ruc: "1234567-" + FE.dv11("1234567") }, 0);
+  assert.strictEqual(c.name, ""); assert.match(c.warn, /no figura/);
+  assert.strictEqual(FE.classify({ mode: "con", ruc: "2345678-" + ((FE.dv11("2345678") + 1) % 10) }, 0).valid, false, "el DV mal escrito se rechaza igual que antes");
+});
+testPad("padrón: errores del servicio, respuestas que no son JSON y sin reintento inmediato", async () => {
+  FE.padron.setConfig(URL_PAD, CLAVE_PAD);
+  servicioPadron(() => ({ ok: false, error: "Clave revocada" }));
+  await assert.rejects(() => FE.padron.consultar("80012345-0"), /Clave revocada/);
+  servicioPadron(() => "<!DOCTYPE html><html>");
+  await assert.rejects(() => FE.padron.consultar("80012346-9").catch(e => { throw e; }), /sin acceso|URL vieja/);
+  const calls = servicioPadron(respPadron); let avisado = 0;
+  FE.padron.ensure("80012345-0", () => avisado++);
+  assert.strictEqual(calls.length, 0, "dentro de un minuto de un fallo no se reintenta");
+  await assert.rejects(() => FE.padron.consultar("abc"), /RUC inválido/);
+});
+testPad("padrón: ensure consulta una vez y avisa al terminar; avisos y comparación de nombres", async () => {
+  FE.padron.setConfig(URL_PAD, CLAVE_PAD); const calls = servicioPadron(respPadron);
+  await new Promise(ok => { FE.padron.ensure("2345678-" + FE.dv11("2345678"), ok); FE.padron.ensure("2345678-" + FE.dv11("2345678"), () => {}); });
+  assert.strictEqual(calls.length, 1);
+  assert.deepStrictEqual(FE.padron.avisos(FE.padron.cached("2345678-" + FE.dv11("2345678"))), []);
+  assert.match(FE.padron.avisos({ encontrado: true, vigente: false, estado: "BLOQUEADO", dvCoincide: true })[0].texto, /BLOQUEADO/);
+  assert.strictEqual(FE.padron.avisos({ encontrado: true, vigente: true, dv: "1", dvCoincide: false })[0].nivel, "bad");
+  assert.strictEqual(FE.padron.mismo("Ejemplo Uno, Juan", "EJEMPLO  UNO JUAN"), true);
+  assert.strictEqual(FE.padron.mismo("Ejemplo Uno", "Ejemplo Dos"), false);
+  assert.strictEqual(FE.padron.mismo("PEÑA ÁLVAREZ S.A.", "pena alvarez sa"), true);
+});
+testPad("padrón: el configurador no deja la clave en el HTML", () => {
+  FE.padron.setConfig(URL_PAD, CLAVE_PAD);
+  const h = FE.padron.settingsHTML(); assert.ok(!h.includes(CLAVE_PAD)); assert.ok(h.includes("Guardada")); assert.ok(h.includes("padProbar"));
+  FE.padron.quitar(); assert.strictEqual(FE.padron.configured(), false);
 });
 
 Promise.all(pending).then(() => {

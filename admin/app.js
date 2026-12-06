@@ -376,6 +376,7 @@
           <div class="kv"><span class="muted">Vencimiento y gracia</span><span>Día ${t.venceDia} · ${t.graciaDias} días</span></div>
           <div class="kv"><span class="muted">Empresa del estudio</span><span>${esc((T.getEmpresa(t.estudioEmpresaId) || {}).name || "Sin elegir")}</span></div>`)(T.tarifas())}
           <button class="btn soft" data-tarifas style="margin-top:10px">Editar tarifas</button></div>`) : ""}
+      ${user.role === "maestro" ? section("Padrón de RUC de la DNIT", FE.padron.settingsHTML()) : ""}
       ${section("Apariencia", FE.themeHTML())}
       ${section("Instalar en este dispositivo", `<div class="card">${FE.installHTML("Admin")}</div>`)}
       ${user.role === "maestro" ? section("Copia de seguridad completa", `<div class="card">
@@ -397,6 +398,7 @@
     if (step === 1) {
       body = `${inp("aName", "Razón social", e.name, 'placeholder="Ej. Comercial Ejemplo S.A."')}
         ${inp("aRuc", "RUC con dígito verificador", e.ruc ? e.ruc + "-" + e.dv : "", 'placeholder="80012345-0"')}
+        <div id="aRucInfo" class="small" role="status" style="margin:4px 0 8px"></div>
         ${inp("aFantasy", "Nombre de fantasía (opcional)", e.fantasy)}
         ${inp("aActivity", "Actividad económica", e.activity)}
         ${inp("aAddress", "Dirección", e.address)}
@@ -657,6 +659,7 @@
     const ds = t.dataset, emp = T.getEmpresa(state.empId);
     if (ds.openfac) { T.setActive(ds.openfac); log("Abrir en el Facturador", (T.getEmpresa(ds.openfac) || {}).name, ds.openfac); return; } // sigue el enlace
     if (ds.go) { go(ds.go); return; }
+    if (ds.padusar !== undefined) { const n = document.getElementById("aName"); if (n && altaPadronNombre) { n.value = altaPadronNombre; readAltaFieldsQuiet(); altaPadron(); } return; }
     if (ds.openemp) { state.empId = ds.openemp; go("empresa"); return; }
     if (ds.xmlemp && user.role === "maestro" && window.DEXml) {
       const [eid, iid] = ds.xmlemp.split("|"), em = T.getEmpresa(eid), d = (T.storeFor(eid).get("invoices", []).find(x => String(x.id) === iid) || {});
@@ -787,6 +790,32 @@
     if (ds.install !== undefined) { FE.promptInstall(); return; }
     if (ds.backupall !== undefined) { backupAll(); return; }
   });
+  // Padrón de la DNIT: al escribir un RUC válido propone la razón social y avisa si el RUC no está activo (no pisa lo escrito sin preguntar)
+  let altaPadronNombre = "";
+  function altaPadron() {
+    const g = id => document.getElementById(id), box = g("aRucInfo"), campo = g("aRuc"); if (!box || !campo) return;
+    box.textContent = ""; altaPadronNombre = "";
+    if (!FE.padron.configured()) return;
+    const p = parseRuc(campo.value); if (!p || dv11(p.base) !== p.dv) return;
+    box.className = "muted small"; box.textContent = "Consultando la DNIT…";
+    FE.padron.consultar(p.full).then(r => {
+      const cur = g("aRuc"), b = g("aRucInfo"), pc = cur && parseRuc(cur.value); if (!b || !pc || pc.full !== p.full) return;   // cambió el RUC mientras tanto
+      b.textContent = ""; b.className = "small";
+      const add = (txt, cls) => { const d = document.createElement("div"); if (cls) d.className = cls; d.textContent = txt; b.appendChild(d); return d; };
+      add("DNIT: " + FE.padron.textoEstado(r), "muted");
+      FE.padron.avisos(r).forEach(a => add(a.texto, "notice " + a.nivel));
+      const n = g("aName");
+      if (r.encontrado && n) {
+        if (!n.value.trim()) { n.value = r.razonSocial; readAltaFieldsQuiet(); }
+        else if (!FE.padron.mismo(n.value, r.razonSocial)) {
+          altaPadronNombre = r.razonSocial;
+          add("La razón social escrita no coincide con la de la DNIT. Tiene que ser igual a la de Marangatu.", "notice warn");
+          const btn = document.createElement("button"); btn.className = "btn soft"; btn.dataset.padusar = "1"; btn.textContent = "Usar la razón social de la DNIT"; b.appendChild(btn);
+        }
+      }
+    }).catch(err => { const b = g("aRucInfo"); if (b) { b.className = "muted small"; b.textContent = "Padrón de la DNIT no disponible: " + err.message; } });
+  }
+  screenEl.addEventListener("input", e => { if (e.target.id === "aRuc") altaPadron(); });
   function readAltaFieldsQuiet() {
     const e = state.alta && state.alta.emp, g = id => document.getElementById(id); if (!e || state.alta.step !== 1) return;
     [["aName", "name"], ["aFantasy", "fantasy"], ["aActivity", "activity"], ["aAddress", "address"], ["aCity", "city"], ["aPhone", "phone"], ["aMail", "mail"]]

@@ -400,11 +400,19 @@
         <span><span class="t">${esc(x.ty.label)}</span><span class="w">${esc(x.ok ? DOC_HINT[x.ty.code] || "" : x.why)}</span></span>
         <span class="state">${x.ty.code === d.deType && x.ok ? '<span class="chip ok">Elegido</span>' : chip(x.state)}</span></button>`).join("")}</div>`;
   }
+  // Al llegar la respuesta del padrón de la DNIT se vuelve a dibujar el paso (conservando el cursor de lo que se esté escribiendo)
+  function padronListo() {
+    if (state.screen !== "new") return;
+    const a = document.activeElement, id = a && a.id, pos = a && a.selectionStart;
+    render();
+    if (id) { const el = document.getElementById(id); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (_) {} } }
+  }
   // Cliente: como elegir el destino de una transferencia (buscar, contactos frecuentes u otros datos)
   function flowCliente(d) {
     const t = calcItems(d.items, d.currency), r = classify(d, pygOf(d, t)), hasSel = r.valid && (d.mode !== "con" || d.ruc);
     const qv = state.wq || "", list = clients.filter(c => FE.matches(qv, c.name, c.ruc, c.doc)).slice(0, qv ? 12 : 8);
     const p = FE.parseRuc(qv), typedRuc = p && FE.dv11(p.base) === p.dv && !clients.some(c => c.ruc === p.full) ? p.full : "";
+    if (typedRuc) FE.padron.ensure(typedRuc, padronListo);
     const reg = typedRuc ? FE.classify({ mode: "con", ruc: typedRuc }, 0) : null;
     const contact = (c, i) => `<button class="contact" data-wclient="${esc(c.id)}"><span class="avatar">${esc(initials(c.name || c.ruc))}</span>
       <span class="ct"><b>${esc(c.name || "Sin nombre")}</b><span>${c.mode === "con" ? "RUC " : ""}${esc(FE.receiverIdText(c))}</span></span><span class="go">›</span></button>`;
@@ -414,7 +422,7 @@
         <button class="link" data-wchange>Cambiar</button></div>` : ""}
       ${!hasSel || state.wmanual ? `
         <input id="wSearch" data-kb="search" type="search" class="flow-search" aria-label="Buscá por nombre, RUC o documento" placeholder="Buscá por nombre, RUC o documento" value="${esc(qv)}">
-        ${typedRuc ? `<button class="contact" data-wruc="${esc(typedRuc)}"><span class="avatar plus">+</span><span class="ct"><b>${esc(reg && reg.name || "Usar este RUC")}</b><span>RUC ${esc(typedRuc)}</span></span><span class="go">›</span></button>` : ""}
+        ${typedRuc ? `<button class="contact" data-wruc="${esc(typedRuc)}"><span class="avatar plus">+</span><span class="ct"><b>${esc(reg && reg.name || "Usar este RUC")}</b><span>RUC ${esc(typedRuc)}${reg && reg.warn ? " · " + esc(reg.estado || "no figura en la DNIT") : ""}</span></span><span class="go">›</span></button>` : ""}
         ${list.length ? `<div class="flow-label">${qv ? "Resultados" : "Frecuentes"}</div><div class="contacts">${list.map(contact).join("")}</div>`
           : qv && !typedRuc ? `<div class="muted small" style="margin:10px 2px">Ningún cliente frecuente coincide.${/^\d/.test(qv) ? " Si es un RUC, escribilo con su dígito verificador." : ""}</div>` : ""}
         <div class="flow-label">Otras opciones</div>
@@ -505,6 +513,7 @@
   function flowRevision(d) {
     const ty = T.deType(d.deType), chk = draftCheck(d);
     if (chk.ok) state.preview = buildDoc(d);
+    if (d.mode === "con" && d.ruc) FE.padron.ensure(d.ruc, padronListo);
     const inv = state.preview, t = chk.t, r = classify(d, pygOf(d, t));
     const row = (step, label, value) => `<button class="rev-row" data-gostep="${step}"><span class="k">${esc(label)}</span><span class="v">${esc(value)}</span><span class="go">›</span></button>`;
     const who = d.name || r.name || (d.mode === "sin" ? "Consumidor final" : d.ruc);
@@ -521,6 +530,7 @@
     if (visibleTypes().length > 1) rows.push(row("tipo", "Documento", ty.short + " Nº " + nextNumberStr(ty.code)));
     else rows.push(`<div class="rev-row static"><span class="k">Documento</span><span class="v">${esc(ty.short)} Nº ${esc(nextNumberStr(ty.code))}</span></div>`);
     return `
+      ${r.warn && d.mode === "con" ? `<div class="notice warn" role="status"><b>RUC del cliente a revisar</b>${esc(r.warn)}</div>` : ""}
       <div class="rev-card">
         <div class="rev-total">${ty.key === "remision" ? esc(d.items.length + " ítem(s)") : esc(FE.money(t.total, d.currency))}</div>
         ${ivaLine(d.deType, t, d.currency, "flow-iva")}
@@ -1013,6 +1023,7 @@
           <label for="prAfConst" style="margin-top:0">Tipo de constancia más usado</label><select id="prAfConst">${T.CONSTANCIAS.map(([c, l]) => `<option value="${c}" ${prefs.afConstancia === c ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>` : ""}
           <button class="btn soft" data-saveprefs style="margin-top:12px">Guardar preferencias</button>
         </div>`) : ""}
+      ${!esAdm() ? "" : section("Padrón de RUC de la DNIT", FE.padron.settingsHTML())}
       ${!can("actividad.empresa") ? "" : section("Actividad", `<div class="card">${actividadHTML()}</div>`)}
       ${!esAdm() ? "" : section("Empresa y caja en uso", `<div class="card">
           <div class="kv"><span class="muted">Razón social</span><span>${esc(company.name)}</span></div>
