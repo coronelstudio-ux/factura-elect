@@ -3,6 +3,10 @@
 Versiones de la demo de facturación electrónica (Administración, Facturación y Notas de pedido).
 El detalle de cada cambio, con lo pedido y lo decidido, está en `docs/cambios-previstos.md` (sección "Aplicados").
 
+## 0.10.1 · 06/12/2026
+
+- **Padrón de RUC: búsqueda sin DV y sin estado.** El RUC se puede escribir sin dígito verificador: al tocar *Buscar en la DNIT*, presionar Enter o salir del campo, el padrón lo completa y trae la razón social; si no está registrado, lo indica. No consulta tecla por tecla (cuida el tope diario de la clave). Se quitó de la pantalla el estado del RUC (activo, cancelado, etc.), irrelevante para facturar; solo queda el aviso de RUC que no figura. Cachés `admin-v9b` y `facturador-v15b`.
+
 ## 0.10 · 06/12/2026
 
 - **Padrón de RUC de la DNIT (cambio 13):** al cargar un RUC se completan la razón social y el estado según el padrón de la DNIT (servicio del estudio, con clave propia por dispositivo). Alta de empresa con la razón social de la DNIT y aviso si difiere; en Facturación, nombre y estado al elegir el cliente y aviso en la revisión si el RUC no está activo o no figura. Configuración en Admin → Más y Facturación → Gestión. Sin servicio o sin conexión, la app sigue igual.

@@ -61,7 +61,9 @@
       const res = { encontrado: !!r.encontrado, base: p.base, dv: r.dv != null && r.dv !== "" ? String(r.dv) : (p.dv == null ? "" : String(p.dv)),
         razonSocial: String(r.razonSocial || ""), estado: String(r.estado || ""), vigente: r.vigente === true,
         dvCoincide: r.dvCoincide === undefined ? null : r.dvCoincide, actualizado: String(r.actualizado || "") };
-      cache.set(p.full, res); return res;
+      cache.set(p.full, res);
+      if (res.encontrado && res.dv) cache.set(p.base + "-" + res.dv, res);   // buscado sin DV: también queda con su RUC completo
+      return res;
     }).catch(e => { fallos.set(p.full, Date.now()); throw e; }).finally(() => pendientes.delete(p.full));
     pendientes.set(p.full, pr); return pr;
   }
@@ -80,11 +82,10 @@
     if (!r.encontrado) a.push({ nivel: "warn", texto: "El RUC no figura en el padrón de la DNIT" + (r.actualizado ? " (al " + r.actualizado + ")" : "") + ": conviene revisar que esté bien escrito." });
     else {
       if (r.dvCoincide === false) a.push({ nivel: "bad", texto: "El dígito verificador no coincide con el del padrón (" + r.dv + ")." });
-      if (!r.vigente) a.push({ nivel: "bad", texto: "Según la DNIT, el RUC figura " + r.estado + "." });
     }
     return a;
   }
-  const textoEstado = r => !r ? "" : !r.encontrado ? "No figura en el padrón de la DNIT" : (r.razonSocial + " · " + r.estado);
+  const textoEstado = r => !r ? "" : !r.encontrado ? "No figura en el padrón de la DNIT" : r.razonSocial;
 
   // ---------- Configuración (tarjeta para Más / Gestión) ----------
   function settingsHTML() {

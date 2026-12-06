@@ -981,5 +981,6 @@ Movida a "Previstos para más adelante" (decisión del usuario).
   - Política de contenido: se permite `https://script.google.com` y `https://script.googleusercontent.com` en `connect-src` de **Admin y Facturador** (Pedidos y la página de entrada no lo necesitan y quedan igual).
   - Caché del service worker: `admin-v9a` y `facturador-v15a`.
   - Pruebas: 6 unitarias y la de navegador `padron` (servicio simulado con datos ficticios).
+- **Ajuste del 06/12/2026 (0.10.1):** (a) el RUC se puede buscar **sin DV**: la consulta se hace solo al tocar *Buscar en la DNIT*, con Enter o al salir del campo (no tecla por tecla), y el padrón completa el DV y la razón social; (b) se quitó el **estado** del RUC de la pantalla y de los avisos (irrelevante para facturar); se mantiene el aviso de RUC que no figura en el padrón.
 - **Para tener en cuenta:** la clave queda guardada en el dispositivo (localStorage) como el resto de los datos de la demo; con la base de datos la consulta pasará al servidor y la clave dejará de estar en el dispositivo.
 - **Estado:** aplicado el 06/12/2026.
