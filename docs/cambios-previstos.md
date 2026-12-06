@@ -5,7 +5,21 @@ Formato: lo que pidió el usuario, la propuesta y las dudas abiertas.
 
 ## Pendientes
 
-(Ninguno por ahora.)
+### 13. Razón social y estado del RUC desde el padrón de la DNIT
+
+- **Pedido del usuario (2026-12-06):** que al cargar un RUC se completen solos el nombre y los datos útiles, con el mismo servicio que usa el sistema del estudio, con una o varias claves según convenga.
+- **Fuente:** servicio `padron-ruc.gs` del repositorio `coronelstudio-ux/sistema-contribuyentes` (contrato: `docs/contratos/padron-ruc.md`). Consulta el padrón público de la DNIT guardado en el Drive del estudio, se actualiza solo cada día y devuelve razón social, DV y estado (`ACTIVO`, `CANCELADO`, `SUSPENSION TEMPORAL`, `BLOQUEADO`).
+- **Propuesta:**
+  1. Copiar `extension/modulos/padron.js` del sistema del estudio a `shared/` (necesita el módulo 11 que ya tiene `shared/core.js`; se adapta `require('./ruc')` a esa función) y usarlo donde se pide un RUC: alta de empresa (admin), clientes del facturador y primer ingreso por RUC.
+  2. **Una clave propia de Facturación** (`crearClave('facturacion', límite)`), distinta de la de la extensión: se revoca sola y tiene su límite diario. Se carga en Ajustes del estudio, **no** en el repositorio.
+  3. Mostrar la razón social **para confirmar** (no pisa lo escrito) y avisos si el DV no coincide o el estado no es `ACTIVO` (una factura a un RUC cancelado o bloqueado debe advertirse antes de emitir).
+  4. Política de contenido: agregar `https://script.google.com` y `https://script.googleusercontent.com` a `connect-src` en los cuatro `index.html` (recalcular hashes si cambia algún script en línea).
+  5. Sin conexión o con el servicio caído: se sigue como hoy, con carga manual.
+- **Dudas abiertas:**
+  1. La app es pública y sin servidor: la clave quedaría visible para quien use el dispositivo. Opciones: clave por empresa cargada por el estudio, o esperar a la base de datos y consultar desde el servidor. Recomendado: clave propia de Facturación con límite bajo hasta tener servidor.
+  2. Para el primer ingreso por RUC (cambio 12) la consulta revelaría qué RUC existen en el padrón, no en el sistema: no afecta la regla de mensaje genérico (el padrón es público).
+- **Estado:** anotado; no se programó. Se aplica con «apliquemos los cambios previstos».
+
 
 ## Previstos para más adelante
 
